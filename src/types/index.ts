@@ -12,6 +12,7 @@ export interface CustomerDetails {
   phone: string;
   address?: string;
   idProofUrl?: string;
+  documents?: BikeDocument[]; 
 }
 
 export interface BikeDocument {

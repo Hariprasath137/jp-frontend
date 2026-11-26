@@ -19,10 +19,11 @@ import {
   Undo2,
   Download,
   Crop,
+  RotateCcw,
 } from "lucide-react";
 import { getBikeById, updateBike } from "../services/bikeService";
 import { uploadImageToCloudinary } from "../lib/uploadImage";
-import { doc, deleteDoc, updateDoc } from "firebase/firestore";
+import { doc, deleteDoc, updateDoc, deleteField } from "firebase/firestore";
 import { db } from "../firebase/config";
 import ConfirmAlert from "../components/ConfirmAlert";
 import SuccessAlert from "../components/SuccessAlert";
@@ -34,7 +35,15 @@ type ViewedDocument = {
   id: string;
   url: string;
   title: string;
-  isBuyerId?: boolean;
+  isBuyerDoc?: boolean;
+};
+
+type BuyerDocUpload = {
+  id: string;
+  file: File;
+  preview: string;
+  name: string;
+  isEdited?: boolean;
 };
 
 export default function BikeDetails() {
@@ -48,9 +57,10 @@ export default function BikeDetails() {
   const [showSoldModal, setShowSoldModal] = useState(false);
   const [showExpenseModal, setShowExpenseModal] = useState(false);
 
-  // Danger Modals
+  // Danger / Action Modals
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
   const [showReturnAlert, setShowReturnAlert] = useState(false);
+  const [showUnsoldAlert, setShowUnsoldAlert] = useState(false);
   const [returnReason, setReturnReason] = useState("");
   const [isProcessingAction, setIsProcessingAction] = useState(false);
 
@@ -67,7 +77,7 @@ export default function BikeDetails() {
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
 
-  // Sold Form State
+  // Sold Form State (Now supports Multiple Buyer Images)
   const [soldPrice, setSoldPrice] = useState("");
   const [soldDate, setSoldDate] = useState(
     new Date().toISOString().split("T")[0]
@@ -75,10 +85,10 @@ export default function BikeDetails() {
   const [buyerName, setBuyerName] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
   const [buyerAddress, setBuyerAddress] = useState("");
-  const [buyerIdFile, setBuyerIdFile] = useState<{
-    file: File;
-    preview: string;
-  } | null>(null);
+  const [buyerDocs, setBuyerDocs] = useState<BuyerDocUpload[]>([]);
+  const [editingBuyerDocId, setEditingBuyerDocId] = useState<string | null>(
+    null
+  );
 
   // Success Alert State
   const [successAction, setSuccessAction] = useState<{
@@ -102,7 +112,7 @@ export default function BikeDetails() {
   const expectedProfit =
     bike && soldPrice ? Number(soldPrice) - actualTotalCost : 0;
 
-  // Unified documents list (supports new custom-named docs + old 4 legacy fields)
+  // Unified bike documents list (supports new custom-named docs + old 4 legacy fields)
   const bikeDocuments: BikeDocument[] = Array.isArray(bike?.documents)
     ? bike.documents
     : [
@@ -119,6 +129,22 @@ export default function BikeDetails() {
           ? { id: "seller-id", name: "Seller ID", url: bike.sellerIdProofUrl }
           : null,
       ].filter((d): d is BikeDocument => Boolean(d));
+
+  // Unified buyer documents list (supports multiple docs + legacy single idProofUrl)
+  const buyerDocuments: BikeDocument[] = (() => {
+    if (!bike?.customer) return [];
+    if (Array.isArray(bike.customer.documents)) return bike.customer.documents;
+    if (bike.customer.idProofUrl) {
+      return [
+        {
+          id: "legacy-buyer-id",
+          name: "Buyer ID",
+          url: bike.customer.idProofUrl,
+        },
+      ];
+    }
+    return [];
+  })();
 
   // --- DOWNLOAD IMAGE HELPER ---
   const handleDownloadImage = async (url: string, label: string) => {
@@ -152,7 +178,7 @@ export default function BikeDetails() {
     }
   };
 
-  // --- LIVE DOCUMENT EDIT SAVE (Uploads to Cloudinary & Updates Firestore) ---
+  // --- LIVE DOCUMENT EDIT SAVE (Works for Both Bike Docs & Buyer Docs) ---
   const handleLiveDocumentEditSave = async (
     editedFile: File,
     editedPreview: string
@@ -165,8 +191,15 @@ export default function BikeDetails() {
       const uploadedUrl = await uploadImageToCloudinary(editedFile);
       URL.revokeObjectURL(editedPreview);
 
-      if (viewDoc.isBuyerId && bike.customer) {
-        const updatedCustomer = { ...bike.customer, idProofUrl: uploadedUrl };
+      if (viewDoc.isBuyerDoc && bike.customer) {
+        const updatedBuyerDocs = buyerDocuments.map((d) =>
+          d.id === viewDoc.id ? { ...d, url: uploadedUrl } : d
+        );
+        const updatedCustomer = {
+          ...bike.customer,
+          documents: updatedBuyerDocs,
+          idProofUrl: "",
+        };
         await updateBike(id, { customer: updatedCustomer });
         setBike({ ...bike, customer: updatedCustomer });
       } else {
@@ -235,6 +268,38 @@ export default function BikeDetails() {
       alert("Error returning bike");
     }
     setIsProcessingAction(false);
+  };
+
+  // --- REVERT SOLD -> UNSOLD (MOVE BACK TO IN-STOCK) ---
+  const handleRevertToUnsold = async () => {
+    if (!id || !bike) return;
+    setIsProcessingAction(true);
+    try {
+      await updateDoc(doc(db, "bikes", id), {
+        status: "in-stock",
+        soldPrice: deleteField(),
+        soldDate: deleteField(),
+        customer: deleteField(),
+      });
+
+      const revertedBike: Bike = { ...bike, status: "in-stock" };
+      delete revertedBike.soldPrice;
+      delete revertedBike.soldDate;
+      delete revertedBike.customer;
+
+      setBike(revertedBike);
+      setShowUnsoldAlert(false);
+      setSuccessAction({
+        title: "Marked Unsold!",
+        message: "Bike moved back to active In-Stock inventory.",
+      });
+      setTimeout(() => setSuccessAction(null), 1800);
+    } catch (error) {
+      console.error("Failed to mark unsold:", error);
+      alert("Failed to revert sale. Please try again.");
+    } finally {
+      setIsProcessingAction(false);
+    }
   };
 
   // --- EXPENSE ACTIONS (ADD / EDIT / DELETE) ---
@@ -309,14 +374,67 @@ export default function BikeDetails() {
     }
   };
 
+  // --- MULTIPLE BUYER DOCS HANDLERS (In Sold Modal) ---
+  const handleBuyerDocsSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const files = Array.from(e.target.files);
+      const added: BuyerDocUpload[] = files.map((file, idx) => ({
+        id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+        file,
+        preview: URL.createObjectURL(file),
+        name: "",
+      }));
+      setBuyerDocs((prev) => [...prev, ...added]);
+      e.target.value = "";
+    }
+  };
+
+  const handleBuyerDocNameChange = (docId: string, name: string) => {
+    setBuyerDocs((prev) =>
+      prev.map((d) => (d.id === docId ? { ...d, name } : d))
+    );
+  };
+
+  const removeBuyerDoc = (docId: string) => {
+    setBuyerDocs((prev) => prev.filter((d) => d.id !== docId));
+    if (editingBuyerDocId === docId) setEditingBuyerDocId(null);
+  };
+
+  const activeEditingBuyerDoc =
+    buyerDocs.find((d) => d.id === editingBuyerDocId) || null;
+
+  const handleSaveEditedBuyerDoc = (
+    editedFile: File,
+    editedPreview: string
+  ) => {
+    if (!editingBuyerDocId) return;
+    setBuyerDocs((prev) =>
+      prev.map((d) =>
+        d.id === editingBuyerDocId
+          ? { ...d, file: editedFile, preview: editedPreview, isEdited: true }
+          : d
+      )
+    );
+    setEditingBuyerDocId(null);
+  };
+
   // --- MARK AS SOLD ---
   const handleMarkAsSold = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id || !bike) return;
     setIsSubmitting(true);
     try {
-      let idProofUrl = "";
-      if (buyerIdFile) idProofUrl = await uploadImageToCloudinary(buyerIdFile.file);
+      const uploadedBuyerDocs: BikeDocument[] = await Promise.all(
+        buyerDocs.map(async (item, idx): Promise<BikeDocument> => {
+          const url = await uploadImageToCloudinary(item.file);
+          return {
+            id: item.id,
+            name: item.name.trim() || `Buyer Doc ${idx + 1}`,
+            url,
+          };
+        })
+      );
+
       const updateData: Partial<Bike> = {
         status: "sold",
         soldPrice: Number(soldPrice),
@@ -325,12 +443,20 @@ export default function BikeDetails() {
           name: buyerName,
           phone: buyerPhone,
           address: buyerAddress,
-          idProofUrl,
+          documents: uploadedBuyerDocs,
+          idProofUrl: uploadedBuyerDocs[0]?.url || "",
         },
       };
       await updateBike(id, updateData);
       setBike({ ...bike, ...updateData });
       setShowSoldModal(false);
+
+      // Reset sold form state
+      setSoldPrice("");
+      setBuyerName("");
+      setBuyerPhone("");
+      setBuyerAddress("");
+      setBuyerDocs([]);
     } catch {
       alert("Failed to mark as sold.");
     } finally {
@@ -649,7 +775,7 @@ export default function BikeDetails() {
               </div>
             )}
 
-            {/* SOLD DETAILS */}
+            {/* SOLD DETAILS (WITH MULTIPLE BUYER DOCS) */}
             {bike.status === "sold" && bike.customer && (
               <div className="bg-slate-900 p-5 rounded-2xl text-white mt-6 shadow-lg shadow-slate-900/20">
                 <h3 className="text-sm font-extrabold text-white mb-4 flex items-center gap-2">
@@ -688,16 +814,24 @@ export default function BikeDetails() {
                       {(bike.soldPrice! - actualTotalCost).toLocaleString()}
                     </span>
                   </div>
-                  <div className="pt-2 mt-2 border-t border-slate-700/50">
+                  <div className="pt-2 mt-2 border-t border-slate-700/50 space-y-1.5">
                     <div className="flex justify-between items-center text-sm font-semibold">
                       <span className="text-slate-400">Buyer Name:</span>
                       <span>{bike.customer.name}</span>
                     </div>
-                    <div className="flex justify-between items-center text-sm font-semibold mt-1">
+                    <div className="flex justify-between items-center text-sm font-semibold">
                       <span className="text-slate-400">Buyer Phone:</span>
                       <span>{bike.customer.phone}</span>
                     </div>
-                    <div className="flex justify-between items-center text-sm font-semibold mt-1">
+                    {bike.customer.address && (
+                      <div className="flex justify-between items-center text-sm font-semibold">
+                        <span className="text-slate-400">Buyer Address:</span>
+                        <span className="text-right max-w-[60%] truncate">
+                          {bike.customer.address}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-between items-center text-sm font-semibold">
                       <span className="text-slate-400">Sold Date:</span>
                       <span>
                         {new Date(bike.soldDate!).toLocaleDateString("en-GB")}
@@ -705,37 +839,46 @@ export default function BikeDetails() {
                     </div>
                   </div>
 
-                  {bike.customer.idProofUrl && (
-                    <div className="mt-4 pt-4 border-t border-slate-700/50 flex flex-col gap-2">
-                      <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex justify-between items-center">
-                        Attached ID Proof
-                        <button
-                          onClick={() =>
-                            setViewDoc({
-                              id: "buyer-id",
-                              url: bike.customer!.idProofUrl!,
-                              title: "Buyer ID",
-                              isBuyerId: true,
-                            })
-                          }
-                          className="text-blue-400 border-none bg-transparent cursor-pointer"
-                        >
-                          View Full
-                        </button>
-                      </span>
-                      <img
-                        onClick={() =>
-                          setViewDoc({
-                            id: "buyer-id",
-                            url: bike.customer!.idProofUrl!,
-                            title: "Buyer ID",
-                            isBuyerId: true,
-                          })
-                        }
-                        src={bike.customer.idProofUrl}
-                        alt="Buyer ID"
-                        className="w-full h-24 object-cover rounded-xl border border-slate-600 cursor-pointer"
-                      />
+                  {/* Multiple Buyer Documents Gallery */}
+                  {buyerDocuments.length > 0 && (
+                    <div className="mt-4 pt-4 border-t border-slate-700/50 flex flex-col gap-2.5">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
+                          Buyer Documents ({buyerDocuments.length})
+                        </span>
+                        <span className="text-[10px] font-bold text-blue-400">
+                          Tap to View / Edit
+                        </span>
+                      </div>
+                      <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                        {buyerDocuments.map((bDoc) => (
+                          <div
+                            key={bDoc.id}
+                            className="shrink-0 w-24 flex flex-col gap-1.5"
+                          >
+                            <div
+                              onClick={() =>
+                                setViewDoc({
+                                  id: bDoc.id,
+                                  url: bDoc.url,
+                                  title: bDoc.name,
+                                  isBuyerDoc: true,
+                                })
+                              }
+                              className="w-full h-16 rounded-xl border border-slate-700 bg-slate-800 overflow-hidden cursor-pointer hover:border-blue-400 transition-colors"
+                            >
+                              <img
+                                src={bDoc.url}
+                                alt={bDoc.name}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <p className="text-[9px] font-bold text-slate-300 text-center uppercase truncate">
+                              {bDoc.name}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -745,7 +888,7 @@ export default function BikeDetails() {
         </div>
       </div>
 
-      {/* Action bar */}
+      {/* Bottom Action Bar: Mark as Sold (In-Stock) OR Mark as Unsold (Sold) */}
       {bike.status === "in-stock" && (
         <div className="w-full shrink-0 bg-white border-t border-slate-200 p-4 z-40">
           <button
@@ -753,6 +896,17 @@ export default function BikeDetails() {
             className="w-full py-4 rounded-xl bg-slate-900 text-white font-extrabold text-sm hover:bg-slate-800 transition-all flex justify-center items-center gap-2 shadow-xl cursor-pointer border-none"
           >
             Mark as Sold & Finalize
+          </button>
+        </div>
+      )}
+
+      {bike.status === "sold" && (
+        <div className="w-full shrink-0 bg-white border-t border-slate-200 p-4 z-40">
+          <button
+            onClick={() => setShowUnsoldAlert(true)}
+            className="w-full py-3.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 font-extrabold text-sm hover:bg-amber-100 transition-all flex justify-center items-center gap-2 cursor-pointer"
+          >
+            <RotateCcw size={16} /> Mark as Unsold (Revert to Stock)
           </button>
         </div>
       )}
@@ -775,6 +929,19 @@ export default function BikeDetails() {
         icon={<Trash2 size={28} />}
         onConfirm={handleDelete}
         onCancel={() => setShowDeleteAlert(false)}
+      />
+
+      {/* REVERT TO UNSOLD CONFIRM ALERT */}
+      <ConfirmAlert
+        isOpen={showUnsoldAlert}
+        title="Mark as Unsold?"
+        message="This will move the bike back to In-Stock inventory and clear the sale price & buyer details. Profit stats will update automatically."
+        confirmText="Yes, Mark Unsold"
+        isDanger={false}
+        isLoading={isProcessingAction}
+        icon={<RotateCcw size={28} />}
+        onConfirm={handleRevertToUnsold}
+        onCancel={() => setShowUnsoldAlert(false)}
       />
 
       {/* DELETE EXPENSE CONFIRM ALERT */}
@@ -916,13 +1083,22 @@ export default function BikeDetails() {
         </div>
       )}
 
-      {/* LIVE DOCUMENT CROP & MARKUP EDITOR */}
+      {/* LIVE DOCUMENT CROP & MARKUP EDITOR (For Existing Docs & Buyer Docs) */}
       <DocumentEditorModal
         isOpen={showDocEditor && !!viewDoc}
         imageSrc={viewDoc?.url || ""}
         title={viewDoc?.title || "Edit Document"}
         onClose={() => setShowDocEditor(false)}
         onSave={handleLiveDocumentEditSave}
+      />
+
+      {/* BUYER DOC CROP & MARKUP EDITOR (Inside Mark as Sold Modal) */}
+      <DocumentEditorModal
+        isOpen={!!activeEditingBuyerDoc}
+        imageSrc={activeEditingBuyerDoc?.preview || ""}
+        title={activeEditingBuyerDoc?.name || "Edit Buyer Document"}
+        onClose={() => setEditingBuyerDocId(null)}
+        onSave={handleSaveEditedBuyerDoc}
       />
 
       {/* FULL IMAGE GALLERY MODAL (WITH PER-PHOTO DOWNLOAD) */}
@@ -1034,10 +1210,10 @@ export default function BikeDetails() {
         </div>
       )}
 
-      {/* MARK AS SOLD MODAL */}
+      {/* MARK AS SOLD MODAL (MULTIPLE BUYER IMAGES + CROP SUPPORT) */}
       {showSoldModal && (
         <div className="absolute inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh] animate-in slide-in-from-bottom-10">
+          <div className="w-full max-w-md bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[88vh] animate-in slide-in-from-bottom-10">
             <div className="p-5 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white z-10">
               <h2 className="text-lg font-black text-slate-900">
                 Finalize Sale
@@ -1050,7 +1226,7 @@ export default function BikeDetails() {
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto custom-scrollbar">
+            <div className="p-5 overflow-y-auto no-scrollbar">
               <form
                 id="soldForm"
                 onSubmit={handleMarkAsSold}
@@ -1096,22 +1272,20 @@ export default function BikeDetails() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
-                      Sold Date
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={soldDate}
-                      onChange={(e) => setSoldDate(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                    Sold Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={soldDate}
+                    onChange={(e) => setSoldDate(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold"
+                  />
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-3.5">
                   <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
                     Buyer Information
                   </h3>
@@ -1158,37 +1332,89 @@ export default function BikeDetails() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
-                    Buyer ID Proof Image
-                  </label>
-                  <div className="relative w-full h-24 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center hover:bg-slate-100 transition-colors overflow-hidden">
+                {/* Multiple Buyer Images Section */}
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest">
+                      Buyer ID / Documents ({buyerDocs.length})
+                    </label>
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      Multiple allowed
+                    </span>
+                  </div>
+
+                  {buyerDocs.length > 0 && (
+                    <div className="space-y-2.5">
+                      {buyerDocs.map((bDoc, idx) => (
+                        <div
+                          key={bDoc.id}
+                          className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setEditingBuyerDocId(bDoc.id)}
+                            className="relative w-12 h-12 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-white p-0 cursor-pointer"
+                            title="Crop or Mark"
+                          >
+                            <img
+                              src={bDoc.preview}
+                              alt={`Buyer doc ${idx + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                            {bDoc.isEdited && (
+                              <span className="absolute bottom-0 left-0 right-0 bg-emerald-600/90 text-white text-[7px] font-extrabold text-center uppercase">
+                                Edited
+                              </span>
+                            )}
+                          </button>
+
+                          <input
+                            type="text"
+                            value={bDoc.name}
+                            onChange={(e) =>
+                              handleBuyerDocNameChange(bDoc.id, e.target.value)
+                            }
+                            placeholder={`Label (e.g. Aadhaar, Delivery...)`}
+                            className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-white border border-slate-200 outline-none text-xs font-bold text-slate-900"
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => setEditingBuyerDocId(bDoc.id)}
+                            className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border-none cursor-pointer shrink-0 hover:bg-blue-100"
+                            title="Crop / Draw"
+                          >
+                            <Crop size={14} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => removeBuyerDoc(bDoc.id)}
+                            className="w-8 h-8 rounded-lg bg-red-50 text-red-500 flex items-center justify-center border-none cursor-pointer shrink-0 hover:bg-red-100"
+                            title="Remove"
+                          >
+                            <X size={15} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="relative w-full py-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center hover:bg-slate-100 transition-colors cursor-pointer">
                     <input
                       type="file"
+                      multiple
                       accept="image/*"
-                      onChange={(e) =>
-                        e.target.files?.[0] &&
-                        setBuyerIdFile({
-                          file: e.target.files[0],
-                          preview: URL.createObjectURL(e.target.files[0]),
-                        })
-                      }
+                      onChange={handleBuyerDocsSelect}
                       className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                     />
-                    {buyerIdFile ? (
-                      <img
-                        src={buyerIdFile.preview}
-                        className="w-full h-full object-cover"
-                        alt="Buyer ID preview"
-                      />
-                    ) : (
-                      <>
-                        <ImagePlus size={20} className="text-slate-400 mb-1" />
-                        <span className="text-[10px] font-bold text-slate-500">
-                          Tap to upload ID
-                        </span>
-                      </>
-                    )}
+                    <ImagePlus size={20} className="text-slate-400 mb-1" />
+                    <span className="text-xs font-bold text-slate-600">
+                      + Add Buyer Photos / ID Proofs
+                    </span>
+                    <span className="text-[10px] font-semibold text-slate-400 mt-0.5">
+                      Select one or multiple images
+                    </span>
                   </div>
                 </div>
               </form>
@@ -1202,7 +1428,10 @@ export default function BikeDetails() {
                 className="w-full py-4 rounded-xl bg-slate-900 text-white font-extrabold text-sm hover:bg-slate-800 transition-all flex justify-center items-center gap-2 border-none cursor-pointer"
               >
                 {isSubmitting ? (
-                  <Loader2 size={18} className="animate-spin" />
+                  <>
+                    <Loader2 size={18} className="animate-spin" /> Finalizing
+                    Sale...
+                  </>
                 ) : (
                   "Confirm Sale"
                 )}
