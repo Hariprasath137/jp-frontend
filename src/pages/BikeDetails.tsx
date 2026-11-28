@@ -31,6 +31,7 @@ import DocumentEditorModal from "../components/DocumentEditorModal";
 import type { Bike, Expense, BikeDocument } from "../types";
 import { cn } from "../lib/utils";
 import { BikeDetailsSkeleton } from "../components/Skeletons";
+import HoldAmountSection from "../components/HoldAmountSection";
 
 type ViewedDocument = {
   id: string;
@@ -634,15 +635,14 @@ export default function BikeDetails() {
                     </span>
                   </div>
                 )}
-                {(bike.holdAmount || 0) > 0 && (
-                  <div className="flex justify-between items-center text-sm font-semibold">
-                    <span className="text-slate-500">Hold / Pending Amount:</span>
-                    <span className="text-amber-600 font-bold flex items-center bg-amber-50 px-2 py-0.5 rounded-md">
-                      <IndianRupee size={12} />
-                      {bike.holdAmount?.toLocaleString("en-IN")}
-                    </span>
-                  </div>
-                )}
+                <HoldAmountSection
+                  bike={bike}
+                  onSave={async (updates) => {
+                    if (!id) return;
+                    await updateBike(id, updates);
+                    setBike((prev) => (prev ? { ...prev, ...updates } : prev));
+                  }}
+                />
               </div>
             </div>
 

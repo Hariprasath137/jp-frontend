@@ -33,6 +33,8 @@ export interface Bike {
   pendingChallan: number;
   notes?: string;
   holdAmount?: number;
+  holdCleared?: boolean;
+  holdHistory?: HoldPayment[];
 
   // Purchase Details
   purchaseDate: string;
@@ -62,6 +64,13 @@ export interface Bike {
   customer?: CustomerDetails;
 
   createdAt: number;
+}
+
+export interface HoldPayment {
+  id: string;
+  amount: number;
+  date: string;
+  note?: string;
 }
 
 export type MaintenanceCategory =
