@@ -1,10 +1,11 @@
 // src/pages/Inventory.tsx
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom"; // <-- Link import panniyachu
-import { Loader2, Plus, Bike as BikeIcon, Search, IndianRupee, Calendar, ArrowLeft } from "lucide-react";
+import {  Plus, Bike as BikeIcon, Search, IndianRupee, Calendar, ArrowLeft } from "lucide-react";
 import { getBikes } from "../services/bikeService";
 import type { Bike } from "../types";
-import { cn } from "../lib/utils";
+import { cn,getBikeTotalCost } from "../lib/utils";
+import { BikeListSkeleton } from "../components/Skeletons";
 
 export default function Inventory() {
   const navigate = useNavigate();
@@ -121,8 +122,8 @@ export default function Inventory() {
       {/* List */}
       <div className="p-5">
         {loading ? (
-          <div className="flex flex-col items-center py-20"><Loader2 size={32} className="animate-spin text-slate-400" /></div>
-        ) : filteredBikes.length === 0 ? (
+          <BikeListSkeleton />
+          ) : filteredBikes.length === 0 ? (
           <div className="text-center py-20 text-slate-400 font-bold">No bikes found.</div>
         ) : (
           <div className="grid grid-cols-1 gap-4">
@@ -150,7 +151,8 @@ export default function Inventory() {
                   <div className="flex justify-between items-end mt-2">
                     <p className="text-xs text-slate-400 font-bold">{bike.kmDriven.toLocaleString()} km</p>
                     <p className={cn("text-base font-black flex items-center", bike.status === 'sold' ? "text-slate-400" : "text-green-600")}>
-                      <IndianRupee size={14} className="mr-0.5" />{bike.purchasePrice.toLocaleString('en-IN')}
+                     
+                    <IndianRupee size={14} className="mr-0.5" />{getBikeTotalCost(bike).toLocaleString('en-IN')}
                     </p>
                   </div>
                 </div>

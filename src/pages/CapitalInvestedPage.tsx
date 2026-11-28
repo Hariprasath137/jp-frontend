@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, IndianRupee } from "lucide-react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase/config";
+import { StatsPageSkeleton } from "../components/Skeletons";
 
 const getPastMonths = () => {
   const months = [];
@@ -25,6 +26,7 @@ const getExpensesTotal = (b: any) =>
 export default function CapitalInvestedPage() {
   const navigate = useNavigate();
   const [bikes, setBikes] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const months = getPastMonths();
   const [selectedMonth, setSelectedMonth] = useState(months[0].value);
 
@@ -32,6 +34,7 @@ export default function CapitalInvestedPage() {
     const unsub = onSnapshot(collection(db, "bikes"), (snap) => {
       const data: any[] = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
       setBikes(data);
+      setLoading(false);
     });
     return () => unsub();
   }, []);
@@ -72,6 +75,10 @@ export default function CapitalInvestedPage() {
           ))}
         </select>
 
+      {loading ? (
+                <StatsPageSkeleton />
+              ) : (
+                <>
         <div className="bg-blue-600 text-white p-5 rounded-2xl shadow-lg shadow-blue-200 mb-6">
           <p className="text-blue-100 text-sm mb-1 font-medium">
             Investment in {months.find((m) => m.value === selectedMonth)?.label}
@@ -162,6 +169,8 @@ export default function CapitalInvestedPage() {
             );
           })}
         </div>
+        </>
+        )}
       </div>
     </div>
   );

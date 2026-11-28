@@ -843,6 +843,25 @@ export default function EditBikePage() {
                 </div>
               </div>
               <div>
+              <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest mb-1.5">
+                Hold / Pending Amount
+              </label>
+              <div className="relative">
+                <IndianRupee
+                  size={16}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-amber-500"
+                />
+                <input
+                  type="number"
+                  name="holdAmount"
+                  value={formData.holdAmount ?? ""}
+                  onChange={handleChange}
+                  placeholder="0"
+                  className="w-full pl-9 pr-4 py-3 rounded-xl bg-amber-50 border border-amber-200 outline-none text-sm font-bold text-amber-800 focus:border-amber-500"
+                />
+              </div>
+            </div>
+              <div>
                 <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
                   Pending Challan
                 </label>

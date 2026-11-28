@@ -1,10 +1,11 @@
 // src/pages/SoldBikesPage.tsx
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, CheckCircle, IndianRupee, Calendar, Bike as BikeIcon, Loader2 } from "lucide-react";
+import { ArrowLeft, CheckCircle, IndianRupee, Calendar, Bike as BikeIcon } from "lucide-react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { cn } from "../lib/utils";
+import { BikeListSkeleton } from "../components/Skeletons";
 
 export default function SoldBikesPage() {
   const navigate = useNavigate();
@@ -80,7 +81,7 @@ export default function SoldBikesPage() {
       </div>
 
       {/* Stats Bar */}
-      {filteredBikes.length > 0 && (
+      {!loading && filteredBikes.length > 0 && (
         <div className="px-5 pt-5">
           <div className="bg-green-50 p-4 rounded-2xl border border-green-200 flex justify-between items-center">
             <div>
@@ -97,8 +98,8 @@ export default function SoldBikesPage() {
       {/* List */}
       <div className="p-5">
         {loading ? (
-          <div className="flex justify-center py-20"><Loader2 size={32} className="animate-spin text-green-600" /></div>
-        ) : filteredBikes.length === 0 ? (
+          <BikeListSkeleton />
+            ) : filteredBikes.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-slate-400">
             <CheckCircle size={48} className="mb-4 text-slate-200" />
             <p className="font-bold">No sales records found.</p>

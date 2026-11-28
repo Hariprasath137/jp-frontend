@@ -48,6 +48,7 @@ export default function AddBike() {
     sellerName: "",
     sellerPhone: "",
     notes: "",
+    holdAmount: "",
   });
 
   const handleInputChange = (
@@ -145,6 +146,7 @@ export default function AddBike() {
         kmDriven: Number(formData.kmDriven),
         pendingChallan: Number(formData.pendingChallan),
         notes: formData.notes,
+        holdAmount: Number(formData.holdAmount || 0),
         purchasePrice: Number(formData.purchasePrice),
         purchaseDate: formData.purchaseDate,
         sellerName: formData.sellerName,
@@ -455,6 +457,19 @@ export default function AddBike() {
                 className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-slate-900 outline-none text-sm font-bold"
               />
             </div>
+            <div>
+            <label className="block text-[10px] font-bold text-amber-600 uppercase tracking-widest mb-1.5">
+              Hold / Pending Amount (₹)
+            </label>
+            <input
+              type="number"
+              name="holdAmount"
+              value={formData.holdAmount}
+              onChange={handleInputChange}
+              placeholder="0 (Optional)"
+              className="w-full px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 focus:ring-2 focus:ring-amber-500 outline-none text-sm font-bold text-amber-800"
+            />
+          </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

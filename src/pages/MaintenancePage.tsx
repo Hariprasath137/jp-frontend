@@ -38,6 +38,7 @@ import { db } from "../firebase/config";
 import ConfirmAlert from "../components/ConfirmAlert";
 import type { MaintenanceCategory, MaintenanceExpense } from "../types";
 import { cn } from "../lib/utils";
+import { StatsPageSkeleton } from "../components/Skeletons";
 
 const DEFAULT_CATEGORIES: {
   name: string;
@@ -376,6 +377,9 @@ export default function MaintenancePage() {
       </div>
 
       {/* Main Content */}
+      {loading ? (
+        <StatsPageSkeleton />
+      ) : (
       <div className="p-5 space-y-5">
         {/* Hero Summary Card */}
         <div className="relative bg-gradient-to-br from-rose-600 to-orange-600 p-6 rounded-[2rem] text-white shadow-xl shadow-rose-200/60 overflow-hidden">
@@ -510,6 +514,7 @@ export default function MaintenancePage() {
           )}
         </div>
       </div>
+      )}
 
       {/* ADD / EDIT MAINTENANCE MODAL (Rendered via Portal so it NEVER clips under JP BIKE header) */}
       {showModal &&

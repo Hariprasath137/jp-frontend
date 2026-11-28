@@ -15,6 +15,7 @@ import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../firebase/config";
 import type { MaintenanceExpense } from "../types";
 import { cn } from "../lib/utils";
+import { StatsPageSkeleton } from "../components/Skeletons";
 
 const getBikeExpensesTotal = (b: any) =>
   Array.isArray(b.expenses)
@@ -48,7 +49,9 @@ export default function TotalGrossPage() {
   const navigate = useNavigate();
   const [soldBikes, setSoldBikes] = useState<any[]>([]);
   const [maintenanceList, setMaintenanceList] = useState<MaintenanceExpense[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingBikes, setLoadingBikes] = useState(true);
+  const [loadingMaint, setLoadingMaint] = useState(true);
+  const loading = loadingBikes || loadingMaint;
 
   const currentMonth = `${new Date().getFullYear()}-${String(
     new Date().getMonth() + 1
@@ -65,7 +68,8 @@ export default function TotalGrossPage() {
         (a, b) => new Date(b.soldDate || 0).getTime() - new Date(a.soldDate || 0).getTime()
       );
       setSoldBikes(data);
-      setLoading(false);
+      console.log(setMaintenanceList);
+      setLoadingBikes(false)
     });
 
     const unsubMaint = onSnapshot(collection(db, "maintenance"), (snap) => {
@@ -74,7 +78,7 @@ export default function TotalGrossPage() {
         ...(d.data() as Omit<MaintenanceExpense, "id">),
       }));
       data.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
-      setMaintenanceList(data);
+      setLoadingMaint(false);
     });
 
     return () => {
@@ -196,7 +200,10 @@ export default function TotalGrossPage() {
         </div>
       </div>
 
-      <div className="p-5 space-y-5">
+      {loading ? (
+        <StatsPageSkeleton />
+      ) : (
+        <div className="p-5 space-y-5">
         {/* MASTER FINANCIAL BREAKDOWN CARD */}
         <div className="relative bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-900 p-6 rounded-[2rem] text-white shadow-2xl shadow-indigo-900/20 overflow-hidden">
           <div className="absolute -top-12 -right-12 w-44 h-44 bg-indigo-500 rounded-full blur-[60px] opacity-35" />
@@ -427,6 +434,7 @@ export default function TotalGrossPage() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

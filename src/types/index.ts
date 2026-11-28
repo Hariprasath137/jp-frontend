@@ -32,6 +32,7 @@ export interface Bike {
   kmDriven: number;
   pendingChallan: number;
   notes?: string;
+  holdAmount?: number;
 
   // Purchase Details
   purchaseDate: string;

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, IndianRupee } from "lucide-react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../firebase/config";
+import { StatsPageSkeleton } from "../components/Skeletons";
 
 const getPastMonths = () => {
   const months = [];
@@ -28,17 +29,23 @@ export default function NetProfitPage() {
   const [maintenance, setMaintenance] = useState<any[]>([]);
   const months = getPastMonths();
   const [selectedMonth, setSelectedMonth] = useState(months[0].value);
+  const [loadingBikes, setLoadingBikes] = useState(true);
+  const [loadingMaint, setLoadingMaint] = useState(true);
+  const loading = loadingBikes || loadingMaint;
 
   useEffect(() => {
     const q = query(collection(db, "bikes"), where("status", "==", "sold"));
     const unsubBikes = onSnapshot(q, (snap) => {
       const data: any[] = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
       setBikes(data);
+      setLoadingBikes(false);
+      console.log(setLoadingMaint);
     });
 
     const unsubMaint = onSnapshot(collection(db, "maintenance"), (snap) => {
       const data: any[] = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
       setMaintenance(data);
+      setLoadingBikes(false);
     });
 
     return () => {
@@ -84,6 +91,10 @@ export default function NetProfitPage() {
             </option>
           ))}
         </select>
+        {loading ? (
+          <StatsPageSkeleton />
+        ) : (
+          <>
 
         {/* Top Calculation Card */}
         <div className="bg-green-600 text-white p-5 rounded-2xl shadow-lg shadow-green-200 mb-6">
@@ -185,6 +196,8 @@ export default function NetProfitPage() {
             );
           })}
         </div>
+        </>
+        )}
       </div>
     </div>
   );

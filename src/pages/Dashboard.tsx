@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { cn } from "../lib/utils";
+import { DashboardSkeleton } from "../components/Skeletons";
 
 const getExpensesTotal = (b: any) =>
   Array.isArray(b.expenses)
@@ -40,6 +41,10 @@ export default function Dashboard() {
   // Privacy toggles (default hidden)
   const [showNetProfit, setShowNetProfit] = useState(false);
   const [showGrossProfit, setShowGrossProfit] = useState(false);
+  const [loadingBikes, setLoadingBikes] = useState(true);
+  const [loadingMaint, setLoadingMaint] = useState(true);
+
+
 
   useEffect(() => {
     // 1. Bikes real-time listener
@@ -77,6 +82,7 @@ export default function Dashboard() {
 
       setBikeStats({ grossProfit, totalSales, soldCount, capital, stock: stockCount });
       setRecentBikes(bikesList);
+      setLoadingBikes(false);
     });
 
     // 2. Shop Maintenance real-time listener
@@ -98,6 +104,7 @@ export default function Dashboard() {
       });
 
       setMaintStats({ totalMaintenance, thisMonthMaintenance });
+      setLoadingMaint(false);
     });
 
     return () => {
@@ -107,6 +114,8 @@ export default function Dashboard() {
   }, []);
 
   const netProfit = bikeStats.grossProfit - maintStats.totalMaintenance;
+
+  if (loadingBikes || loadingMaint) return <DashboardSkeleton />;
 
   return (
     <div className="p-5 pb-24 bg-slate-50 min-h-full">

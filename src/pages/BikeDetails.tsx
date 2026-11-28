@@ -30,6 +30,7 @@ import SuccessAlert from "../components/SuccessAlert";
 import DocumentEditorModal from "../components/DocumentEditorModal";
 import type { Bike, Expense, BikeDocument } from "../types";
 import { cn } from "../lib/utils";
+import { BikeDetailsSkeleton } from "../components/Skeletons";
 
 type ViewedDocument = {
   id: string;
@@ -464,12 +465,7 @@ export default function BikeDetails() {
     }
   };
 
-  if (loading)
-    return (
-      <div className="h-full flex items-center justify-center">
-        <Loader2 size={32} className="animate-spin text-blue-600" />
-      </div>
-    );
+ if (loading) return <BikeDetailsSkeleton />;
   if (!bike)
     return (
       <div className="text-center py-20 font-bold text-slate-500">
@@ -635,6 +631,15 @@ export default function BikeDetails() {
                     <span className="text-red-500 font-bold flex items-center">
                       + <IndianRupee size={12} />
                       {bike.pendingChallan}
+                    </span>
+                  </div>
+                )}
+                {(bike.holdAmount || 0) > 0 && (
+                  <div className="flex justify-between items-center text-sm font-semibold">
+                    <span className="text-slate-500">Hold / Pending Amount:</span>
+                    <span className="text-amber-600 font-bold flex items-center bg-amber-50 px-2 py-0.5 rounded-md">
+                      <IndianRupee size={12} />
+                      {bike.holdAmount?.toLocaleString("en-IN")}
                     </span>
                   </div>
                 )}
