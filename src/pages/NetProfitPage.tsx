@@ -45,7 +45,7 @@ export default function NetProfitPage() {
     const unsubMaint = onSnapshot(collection(db, "maintenance"), (snap) => {
       const data: any[] = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
       setMaintenance(data);
-      setLoadingBikes(false);
+      setLoadingMaint(false);
     });
 
     return () => {
