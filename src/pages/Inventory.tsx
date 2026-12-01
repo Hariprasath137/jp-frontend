@@ -1,10 +1,10 @@
 // src/pages/Inventory.tsx
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom"; // <-- Link import panniyachu
-import {  Plus, Bike as BikeIcon, Search, IndianRupee, Calendar, ArrowLeft } from "lucide-react";
+import {  Plus, Bike as BikeIcon, Search, IndianRupee, Calendar, ArrowLeft, ArrowUpDown } from "lucide-react";
 import { getBikes } from "../services/bikeService";
 import type { Bike } from "../types";
-import { cn,getBikeTotalCost } from "../lib/utils";
+import { cn,getBikeTotalCost, sortBikes, type BikeSortOption } from "../lib/utils";
 import { BikeListSkeleton } from "../components/Skeletons";
 
 export default function Inventory() {
@@ -16,6 +16,8 @@ export default function Inventory() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<'all' | 'in-stock' | 'sold'>('all');
   const [monthFilter, setMonthFilter] = useState<string>('all'); // Format: 'YYYY-MM'
+
+  const [sortBy, setSortBy] = useState<BikeSortOption>("date-desc");
 
   useEffect(() => {
     const fetchInventory = async () => {
@@ -37,13 +39,11 @@ export default function Inventory() {
     return Array.from(months).sort().reverse();
   }, [bikes]);
 
-  // Apply Filters
+  // Apply Filters + Sorting
   const filteredBikes = useMemo(() => {
-    return bikes.filter(bike => {
-      // 1. Hide returned bikes entirely from Inventory
+    const filtered = bikes.filter(bike => {
       if (bike.status === 'returned') return false;
 
-      // 2. Normal filters
       const matchSearch = bike.make.toLowerCase().includes(search.toLowerCase()) || 
                           bike.model.toLowerCase().includes(search.toLowerCase()) || 
                           bike.regNo.toLowerCase().includes(search.toLowerCase());
@@ -51,7 +51,9 @@ export default function Inventory() {
       const matchMonth = monthFilter === 'all' || bike.purchaseDate.startsWith(monthFilter);
       return matchSearch && matchStatus && matchMonth;
     });
-  }, [bikes, search, statusFilter, monthFilter]);
+
+    return sortBikes(filtered, sortBy);
+  }, [bikes, search, statusFilter, monthFilter, sortBy]);
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
@@ -73,30 +75,51 @@ export default function Inventory() {
           </button>
         </div>
 
-        {/* Search & Month Filter */}
-        <div className="px-5 pb-3 flex gap-2">
-          <div className="relative flex-1">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        {/* Search, Month & Sort Controls */}
+        <div className="px-5 pb-3 space-y-2">
+          <div className="relative">
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input 
               type="text" 
-              placeholder="Search make, reg no..." 
+              placeholder="Search make, model, reg no..." 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
             />
           </div>
-          <div className="relative shrink-0">
-            <select
-              value={monthFilter}
-              onChange={(e) => setMonthFilter(e.target.value)}
-              className="appearance-none pl-8 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-slate-900"
-            >
-              <option value="all">All Time</option>
-              {availableMonths.map(m => (
-                <option key={m} value={m}>{new Date(m + "-01").toLocaleDateString('en-US', {month: 'short', year: 'numeric'})}</option>
-              ))}
-            </select>
-            <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+
+          <div className="grid grid-cols-2 gap-2">
+            {/* Month Filter */}
+            <div className="relative">
+              <select
+                value={monthFilter}
+                onChange={(e) => setMonthFilter(e.target.value)}
+                className="appearance-none w-full pl-9 pr-3 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-slate-900 truncate"
+              >
+                <option value="all">All Time</option>
+                {availableMonths.map(m => (
+                  <option key={m} value={m}>{new Date(m + "-01").toLocaleDateString('en-US', {month: 'short', year: 'numeric'})}</option>
+                ))}
+              </select>
+              <Calendar size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
+
+            {/* Sort Dropdown */}
+            <div className="relative">
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as BikeSortOption)}
+                className="appearance-none w-full pl-9 pr-3 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-slate-900 truncate"
+              >
+                <option value="date-desc">Date: Latest</option>
+                <option value="date-asc">Date: Oldest</option>
+                <option value="price-desc">Price: High → Low</option>
+                <option value="price-asc">Price: Low → High</option>
+                <option value="name-asc">Name: A → Z</option>
+                <option value="name-desc">Name: Z → A</option>
+              </select>
+              <ArrowUpDown size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
           </div>
         </div>
 
