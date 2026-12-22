@@ -569,7 +569,7 @@ export default function DocumentEditorModal({
           type="button"
           onClick={handleFinalSave}
           disabled={isExporting || !imgLoaded}
-          className="px-3.5 py-2 rounded-full bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-extrabold flex items-center gap-1.5 border-none cursor-pointer shadow-lg shadow-blue-600/30"
+          className="px-3.5 py-2 rounded-full btn-copper disabled:opacity-50 text-xs font-extrabold flex items-center gap-1.5 border-none cursor-pointer"
         >
           {isExporting ? (
             <Loader2 size={14} className="animate-spin" />
@@ -587,7 +587,7 @@ export default function DocumentEditorModal({
       >
         {isPreparing || !imgLoaded ? (
           <div className="flex flex-col items-center gap-2 text-slate-400">
-            <Loader2 size={28} className="animate-spin text-blue-500" />
+            <Loader2 size={28} className="animate-spin text-orange-400" />
             <span className="text-xs font-bold">Loading document...</span>
           </div>
         ) : (
@@ -801,7 +801,7 @@ export default function DocumentEditorModal({
                 className={cn(
                   "flex-1 py-2.5 rounded-2xl flex flex-col items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider border-none cursor-pointer transition-all",
                   active
-                    ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30"
+                    ? "btn-copper"
                     : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
                 )}
               >

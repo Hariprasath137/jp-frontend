@@ -39,19 +39,21 @@ import ConfirmAlert from "../components/ConfirmAlert";
 import type { MaintenanceCategory, MaintenanceExpense } from "../types";
 import { cn } from "../lib/utils";
 import { StatsPageSkeleton } from "../components/Skeletons";
+import AnimatedNumber from "../components/AnimatedNumber";
 
 const DEFAULT_CATEGORIES: {
   name: string;
   icon: any;
   bg: string;
   text: string;
+  border: string;
 }[] = [
-  { name: "Rent", icon: Home, bg: "bg-purple-50", text: "text-purple-600" },
-  { name: "Electricity", icon: Zap, bg: "bg-amber-50", text: "text-amber-600" },
-  { name: "Salary", icon: Users, bg: "bg-blue-50", text: "text-blue-600" },
-  { name: "Water", icon: Droplets, bg: "bg-cyan-50", text: "text-cyan-600" },
-  { name: "Marketing", icon: Megaphone, bg: "bg-pink-50", text: "text-pink-600" },
-  { name: "Maintenance", icon: Wrench, bg: "bg-orange-50", text: "text-orange-600" },
+  { name: "Rent", icon: Home, bg: "bg-violet-500/15", text: "text-violet-300", border: "border-violet-400/25" },
+  { name: "Electricity", icon: Zap, bg: "bg-amber-500/15", text: "text-amber-300", border: "border-amber-400/25" },
+  { name: "Salary", icon: Users, bg: "bg-sky-500/15", text: "text-sky-300", border: "border-sky-400/25" },
+  { name: "Water", icon: Droplets, bg: "bg-cyan-500/15", text: "text-cyan-300", border: "border-cyan-400/25" },
+  { name: "Marketing", icon: Megaphone, bg: "bg-pink-500/15", text: "text-pink-300", border: "border-pink-400/25" },
+  { name: "Maintenance", icon: Wrench, bg: "bg-orange-500/15", text: "text-orange-300", border: "border-orange-400/25" },
 ];
 
 const DEFAULT_CATEGORY_NAMES = DEFAULT_CATEGORIES.map((c) => c.name);
@@ -61,7 +63,13 @@ const getCategoryMeta = (cat: string) => {
     (c) => c.name.toLowerCase() === cat.toLowerCase()
   );
   if (found) return found;
-  return { name: cat, icon: Tag, bg: "bg-indigo-50", text: "text-indigo-600" };
+  return {
+    name: cat,
+    icon: Tag,
+    bg: "bg-indigo-500/15",
+    text: "text-indigo-300",
+    border: "border-indigo-400/25",
+  };
 };
 
 const getPastMonths = (extraDates: string[] = []) => {
@@ -97,11 +105,9 @@ export default function MaintenancePage() {
     new Date().getMonth() + 1
   ).padStart(2, "0")}`;
 
-  // Filters
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
 
-  // Modal & CRUD States
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [category, setCategory] = useState<MaintenanceCategory>("Rent");
@@ -112,11 +118,9 @@ export default function MaintenancePage() {
   const [notes, setNotes] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
-  // Delete Alert State
   const [deleteItem, setDeleteItem] = useState<MaintenanceExpense | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // 1. Load Maintenance Bills + Saved Custom Categories in Real-Time
   useEffect(() => {
     const q = query(collection(db, "maintenance"), orderBy("date", "desc"));
     const unsubBills = onSnapshot(q, (snap) => {
@@ -144,7 +148,6 @@ export default function MaintenancePage() {
     };
   }, []);
 
-  // Combined list of all selectable categories (Default + Saved Custom + Used in existing bills)
   const allSelectableCategories = useMemo(() => {
     const seen = new Set(DEFAULT_CATEGORY_NAMES.map((c) => c.toLowerCase()));
     const extras: string[] = [];
@@ -183,7 +186,6 @@ export default function MaintenancePage() {
     [filteredExpenses]
   );
 
-  // Category Breakdown for selected month
   const categoryBreakdown = useMemo(() => {
     const monthItems = expenses.filter(
       (item) => selectedMonth === "all" || (item.date && item.date.startsWith(selectedMonth))
@@ -233,7 +235,6 @@ export default function MaintenancePage() {
     e.preventDefault();
     if (!amount) return;
 
-    // Resolve final category (handle "Other" custom input)
     let finalCategory = String(category);
     if (category === "Other") {
       const cleaned = customCategoryInput.trim();
@@ -246,7 +247,6 @@ export default function MaintenancePage() {
 
     setIsSaving(true);
     try {
-      // If user added a brand-new category via "Other", save it permanently for future selection
       const alreadyExists = DEFAULT_CATEGORY_NAMES.some(
         (c) => c.toLowerCase() === finalCategory.toLowerCase()
       );
@@ -304,22 +304,22 @@ export default function MaintenancePage() {
       : months.find((m) => m.value === selectedMonth)?.label || selectedMonth;
 
   return (
-    <div className="w-full min-h-full bg-slate-50 flex flex-col pb-24 overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="w-full min-h-full flex flex-col pb-28 overflow-x-hidden no-scrollbar">
       {/* Sticky Header */}
-      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-xl border-b border-slate-200">
-        <div className="px-5 pt-4 pb-3 flex justify-between items-center">
+      <div className="sticky top-0 z-20 bg-[#0b0d13]/90 backdrop-blur-xl border-b border-white/[0.07]">
+        <div className="px-4 pt-3.5 pb-3 flex justify-between items-center">
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate(-1)}
-              className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center border-none cursor-pointer hover:bg-slate-200"
+              className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-slate-300 flex items-center justify-center border border-white/10 cursor-pointer transition-all active:scale-90"
             >
-              <ArrowLeft size={20} />
+              <ArrowLeft size={18} />
             </button>
             <div>
-              <h1 className="text-xl font-black text-slate-900 leading-tight">
+              <h1 className="font-display text-lg font-bold text-white leading-tight">
                 Shop Maintenance
               </h1>
-              <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">
+              <p className="text-[10px] text-rose-400 font-bold uppercase tracking-[0.2em]">
                 EB • Rent • Salary • Bills
               </p>
             </div>
@@ -327,20 +327,19 @@ export default function MaintenancePage() {
 
           <button
             onClick={openAddModal}
-            className="w-10 h-10 bg-slate-900 text-white rounded-xl flex items-center justify-center shadow-md hover:bg-slate-800 border-none cursor-pointer"
+            className="w-9 h-9 btn-copper rounded-xl flex items-center justify-center border-none cursor-pointer"
             title="Add Maintenance Expense"
           >
-            <Plus size={20} />
+            <Plus size={19} strokeWidth={2.8} />
           </button>
         </div>
 
-        {/* Clean 2-Column Filters (No Horizontal Scrollbar / Drag Bar) */}
-        <div className="px-5 pb-3.5 grid grid-cols-2 gap-2.5">
+        <div className="px-4 pb-3.5 grid grid-cols-2 gap-2">
           <div className="relative">
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="appearance-none w-full pl-9 pr-3 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none cursor-pointer focus:ring-2 focus:ring-slate-900 truncate"
+              className="appearance-none w-full pl-9 pr-3 py-2.5 moto-input rounded-xl text-xs font-bold text-slate-200 cursor-pointer truncate"
             >
               <option value="all">All Time</option>
               {months.map((m) => (
@@ -350,8 +349,8 @@ export default function MaintenancePage() {
               ))}
             </select>
             <Calendar
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-rose-400 pointer-events-none"
             />
           </div>
 
@@ -359,7 +358,7 @@ export default function MaintenancePage() {
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="appearance-none w-full pl-9 pr-3 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none cursor-pointer focus:ring-2 focus:ring-slate-900 truncate"
+              className="appearance-none w-full pl-9 pr-3 py-2.5 moto-input rounded-xl text-xs font-bold text-slate-200 cursor-pointer truncate"
             >
               <option value="All">All Categories</option>
               {allSelectableCategories.map((cat) => (
@@ -369,8 +368,8 @@ export default function MaintenancePage() {
               ))}
             </select>
             <Filter
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-orange-400 pointer-events-none"
             />
           </div>
         </div>
@@ -380,173 +379,172 @@ export default function MaintenancePage() {
       {loading ? (
         <StatsPageSkeleton />
       ) : (
-      <div className="p-5 space-y-5">
-        {/* Hero Summary Card */}
-        <div className="relative bg-gradient-to-br from-rose-600 to-orange-600 p-6 rounded-[2rem] text-white shadow-xl shadow-rose-200/60 overflow-hidden">
-          <div className="absolute -top-10 -right-10 w-36 h-36 bg-white/15 rounded-full blur-2xl" />
-          <p className="text-rose-100 text-xs font-bold uppercase tracking-widest mb-1">
-            Maintenance • {selectedMonthLabel}
-          </p>
-          <h2 className="text-3xl font-black flex items-center tracking-tight">
-            <IndianRupee size={26} className="mr-0.5" />
-            {totalAmount.toLocaleString("en-IN")}
-          </h2>
-          <p className="text-xs font-semibold text-rose-100 mt-1">
-            {filteredExpenses.length}{" "}
-            {filteredExpenses.length === 1 ? "bill recorded" : "bills recorded"}
-          </p>
+        <div className="p-4 space-y-5">
+          {/* Hero Summary Card */}
+          <div className="relative overflow-hidden rounded-[2rem] p-5.5 text-white border border-rose-500/25 bg-gradient-to-br from-[#2a141d] via-[#1c1319] to-[#0f121a] shadow-2xl hero-shine animate-in zoom-in-95">
+            <div className="absolute -top-12 -right-12 w-40 h-40 bg-rose-500/25 rounded-full blur-[55px] pointer-events-none" />
+            <p className="relative z-10 text-rose-300 text-[10px] font-bold uppercase tracking-[0.22em] mb-1.5">
+              Maintenance • {selectedMonthLabel}
+            </p>
+            <h2 className="relative z-10 font-display text-3xl font-bold flex items-center tracking-tight tabular-nums">
+              <IndianRupee size={25} className="mr-0.5 text-rose-400" />
+              <AnimatedNumber value={totalAmount} duration={650} />
+            </h2>
+            <p className="relative z-10 text-xs font-medium text-slate-400 mt-1">
+              {filteredExpenses.length}{" "}
+              {filteredExpenses.length === 1 ? "bill recorded" : "bills recorded"}
+            </p>
 
-          {/* Mini Category Breakdown Pills (Wraps cleanly, no scrollbar) */}
-          {categoryBreakdown.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-white/20">
-              {categoryBreakdown.map(([catName, catAmt]) => (
-                <div
-                  key={catName}
-                  className="bg-white/15 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5"
-                >
-                  <span className="text-rose-100">{catName}:</span>
-                  <span>₹{catAmt.toLocaleString("en-IN")}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Expense List */}
-        <div>
-          <div className="flex justify-between items-center mb-3">
-            <h3 className="font-extrabold text-slate-400 uppercase text-xs tracking-wider">
-              Expense Entries ({filteredExpenses.length})
-            </h3>
-            <button
-              onClick={openAddModal}
-              className="text-xs font-extrabold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-100 cursor-pointer flex items-center gap-1"
-            >
-              <Plus size={13} /> Add Bill
-            </button>
+            {categoryBreakdown.length > 0 && (
+              <div className="relative z-10 flex flex-wrap gap-1.5 mt-4 pt-4 border-t border-white/10">
+                {categoryBreakdown.map(([catName, catAmt]) => (
+                  <div
+                    key={catName}
+                    className="bg-white/[0.06] border border-white/10 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1.5 tabular-nums"
+                  >
+                    <span className="text-rose-200/80">{catName}:</span>
+                    <span className="text-white">₹{catAmt.toLocaleString("en-IN")}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {loading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 size={28} className="animate-spin text-slate-400" />
+          {/* Expense List */}
+          <div>
+            <div className="flex justify-between items-center mb-3 pl-1">
+              <h3 className="font-bold text-slate-500 uppercase text-[10px] tracking-[0.22em]">
+                Expense Entries ({filteredExpenses.length})
+              </h3>
+              <button
+                onClick={openAddModal}
+                className="text-xs font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 px-3 py-1.5 rounded-xl border border-rose-500/25 cursor-pointer flex items-center gap-1 transition-all active:scale-95"
+              >
+                <Plus size={13} /> Add Bill
+              </button>
             </div>
-          ) : filteredExpenses.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center">
-              <Receipt size={38} className="mx-auto text-slate-300 mb-3" />
-              <p className="font-bold text-slate-500 text-sm">
-                No maintenance expenses found
-              </p>
-              <p className="text-xs text-slate-400 mt-1">
-                Tap + to add Rent, EB Bill, Salary or Shop Expenses.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {filteredExpenses.map((item) => {
-                const meta = getCategoryMeta(item.category);
-                const IconComp = meta.icon;
 
-                return (
-                  <div
-                    key={item.id}
-                    className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={cn(
-                          "w-11 h-11 rounded-xl flex items-center justify-center shrink-0",
-                          meta.bg,
-                          meta.text
-                        )}
-                      >
-                        <IconComp size={20} />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="font-bold text-slate-900 text-sm truncate">
-                          {item.title}
-                        </h4>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span
-                            className={cn(
-                              "text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded",
-                              meta.bg,
-                              meta.text
-                            )}
-                          >
-                            {item.category}
-                          </span>
-                          <span className="text-[11px] font-semibold text-slate-400">
-                            {new Date(item.date).toLocaleDateString("en-GB")}
-                          </span>
+            {loading ? (
+              <div className="flex justify-center py-16">
+                <Loader2 size={28} className="animate-spin text-orange-400" />
+              </div>
+            ) : filteredExpenses.length === 0 ? (
+              <div className="moto-card rounded-3xl p-10 text-center">
+                <Receipt size={38} className="mx-auto text-slate-700 mb-3" />
+                <p className="font-display font-bold text-slate-300 text-sm">
+                  No maintenance expenses found
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Tap + to add Rent, EB Bill, Salary or Shop Expenses.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {filteredExpenses.map((item, idx) => {
+                  const meta = getCategoryMeta(item.category);
+                  const IconComp = meta.icon;
+
+                  return (
+                    <div
+                      key={item.id}
+                      style={{ ["--i" as string]: Math.min(idx, 10) }}
+                      className="animate-stagger moto-card p-3.5 rounded-2xl flex items-center justify-between gap-2.5 hover:border-white/15 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={cn(
+                            "w-11 h-11 rounded-xl border flex items-center justify-center shrink-0",
+                            meta.bg,
+                            meta.text,
+                            meta.border
+                          )}
+                        >
+                          <IconComp size={19} />
                         </div>
-                        {item.notes && (
-                          <p className="text-[11px] text-slate-500 mt-1 truncate">
-                            {item.notes}
-                          </p>
-                        )}
+                        <div className="min-w-0">
+                          <h4 className="font-display font-bold text-white text-sm truncate">
+                            {item.title}
+                          </h4>
+                          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                            <span
+                              className={cn(
+                                "text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border",
+                                meta.bg,
+                                meta.text,
+                                meta.border
+                              )}
+                            >
+                              {item.category}
+                            </span>
+                            <span className="text-[10px] font-semibold text-slate-400">
+                              {new Date(item.date).toLocaleDateString("en-GB")}
+                            </span>
+                          </div>
+                          {item.notes && (
+                            <p className="text-[11px] text-slate-500 mt-1 truncate">
+                              {item.notes}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="font-display font-bold text-white text-sm flex items-center mr-1 tabular-nums">
+                          <IndianRupee size={12} className="text-slate-400" />
+                          {Number(item.amount).toLocaleString("en-IN")}
+                        </span>
+                        <button
+                          onClick={() => openEditModal(item)}
+                          className="w-8 h-8 rounded-lg bg-sky-500/12 border border-sky-400/20 text-sky-400 flex items-center justify-center cursor-pointer hover:bg-sky-500/20 transition-all active:scale-90"
+                          title="Edit"
+                        >
+                          <Edit size={13} />
+                        </button>
+                        <button
+                          onClick={() => setDeleteItem(item)}
+                          className="w-8 h-8 rounded-lg bg-rose-500/12 border border-rose-400/20 text-rose-400 flex items-center justify-center cursor-pointer hover:bg-rose-500/20 transition-all active:scale-90"
+                          title="Delete"
+                        >
+                          <Trash2 size={13} />
+                        </button>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="font-black text-slate-900 text-sm flex items-center mr-1">
-                        <IndianRupee size={13} />
-                        {Number(item.amount).toLocaleString("en-IN")}
-                      </span>
-                      <button
-                        onClick={() => openEditModal(item)}
-                        className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border-none cursor-pointer hover:bg-blue-100"
-                        title="Edit"
-                      >
-                        <Edit size={14} />
-                      </button>
-                      <button
-                        onClick={() => setDeleteItem(item)}
-                        className="w-8 h-8 rounded-lg bg-red-50 text-red-500 flex items-center justify-center border-none cursor-pointer hover:bg-red-100"
-                        title="Delete"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
       )}
 
-      {/* ADD / EDIT MAINTENANCE MODAL (Rendered via Portal so it NEVER clips under JP BIKE header) */}
+      {/* ADD / EDIT MAINTENANCE MODAL */}
       {showModal &&
         createPortal(
           <div
             onClick={() => setShowModal(false)}
-            className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150"
+            className="fixed inset-0 z-[999] flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-in fade-in duration-150"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[375px] bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[86dvh] animate-in zoom-in-95 duration-150"
+              className="w-full max-w-[380px] moto-card rounded-[2rem] shadow-[0_32px_90px_rgba(0,0,0,0.95)] overflow-hidden flex flex-col max-h-[86dvh] animate-in zoom-in-95 duration-200"
             >
-              {/* Fixed Modal Header */}
-              <div className="px-5 pt-5 pb-3.5 border-b border-slate-100 flex justify-between items-center shrink-0 bg-white">
-                <h2 className="text-lg font-black text-slate-900">
+              <div className="px-5 pt-5 pb-3.5 border-b border-white/[0.08] flex justify-between items-center shrink-0">
+                <h2 className="font-display text-lg font-bold text-white">
                   {editingId ? "Edit Maintenance Bill" : "Add Maintenance Bill"}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="w-8 h-8 bg-slate-100 hover:bg-slate-200 rounded-full flex items-center justify-center text-slate-500 border-none cursor-pointer"
+                  className="w-8 h-8 bg-white/[0.07] hover:bg-white/[0.14] rounded-full flex items-center justify-center text-slate-300 border border-white/10 cursor-pointer transition-colors"
                 >
                   <X size={16} />
                 </button>
               </div>
 
-              {/* Scrollable Modal Body (Scrollbar completely hidden) */}
-              <div className="p-5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="p-5 overflow-y-auto no-scrollbar">
                 <form id="maintenanceForm" onSubmit={handleSave} className="space-y-4">
-                  {/* Category Selector Grid (Default + Saved Custom + Other) */}
                   <div>
-                    <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2">
                       Category
                     </label>
                     <div className="grid grid-cols-3 gap-2">
@@ -565,19 +563,16 @@ export default function MaintenancePage() {
                                 setCustomCategoryInput("");
                               }}
                               className={cn(
-                                "w-full p-2.5 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 cursor-pointer transition-all",
+                                "w-full p-2.5 rounded-xl border text-[11px] font-bold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95",
                                 active
-                                  ? "bg-slate-900 text-white border-slate-900 shadow-md"
-                                  : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                                  ? "btn-copper border-orange-400/50"
+                                  : "bg-white/[0.04] text-slate-300 border-white/10 hover:bg-white/[0.08]"
                               )}
                             >
-                              <IconComp size={16} />
-                              <span className="truncate w-full text-center">
-                                {catName}
-                              </span>
+                              <IconComp size={15} />
+                              <span className="truncate w-full text-center">{catName}</span>
                             </button>
 
-                            {/* Quick remove button for user-added custom categories */}
                             {isSavedCustom && (
                               <button
                                 type="button"
@@ -586,7 +581,7 @@ export default function MaintenancePage() {
                                   handleRemoveCustomCategory(catName);
                                 }}
                                 title={`Remove ${catName}`}
-                                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center border-2 border-white cursor-pointer shadow-sm"
+                                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center border-2 border-[#141720] cursor-pointer shadow-sm"
                               >
                                 <X size={10} />
                               </button>
@@ -595,28 +590,26 @@ export default function MaintenancePage() {
                         );
                       })}
 
-                      {/* Other Button (Triggers New Category Input) */}
                       <button
                         type="button"
                         onClick={() => setCategory("Other")}
                         className={cn(
-                          "w-full p-2.5 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 cursor-pointer transition-all",
+                          "w-full p-2.5 rounded-xl border text-[11px] font-bold flex flex-col items-center gap-1 cursor-pointer transition-all active:scale-95",
                           category === "Other"
-                            ? "bg-slate-900 text-white border-slate-900 shadow-md"
-                            : "bg-slate-50 text-slate-600 border-dashed border-slate-300 hover:bg-slate-100"
+                            ? "btn-copper border-orange-400/50"
+                            : "bg-white/[0.03] text-slate-400 border-dashed border-white/20 hover:bg-white/[0.07]"
                         )}
                       >
-                        <Plus size={16} />
+                        <Plus size={15} />
                         <span>Other</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* Custom Category Input (Shows when "Other" is clicked) */}
                   {category === "Other" && (
-                    <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-1.5 animate-in fade-in duration-150">
-                      <label className="block text-[10px] font-extrabold text-indigo-700 uppercase tracking-widest">
-                        New Category Name (Auto-Saves to List)
+                    <div className="p-3.5 rounded-2xl bg-orange-500/[0.08] border border-orange-500/25 space-y-1.5 animate-in fade-in duration-150">
+                      <label className="block text-[10px] font-bold text-orange-300 uppercase tracking-[0.18em]">
+                        New Category Name (Auto-Saves)
                       </label>
                       <input
                         type="text"
@@ -625,13 +618,13 @@ export default function MaintenancePage() {
                         value={customCategoryInput}
                         onChange={(e) => setCustomCategoryInput(e.target.value)}
                         placeholder="e.g. Internet, Tea, Security..."
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-indigo-200 outline-none text-sm font-bold text-slate-900 focus:border-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl moto-input text-sm font-bold"
                       />
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-1.5">
                       Title / Description
                     </label>
                     <input
@@ -639,13 +632,13 @@ export default function MaintenancePage() {
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       placeholder="e.g. November Shop Rent, EB Bill..."
-                      className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold focus:border-slate-900"
+                      className="w-full px-4 py-3 rounded-xl moto-input text-sm font-semibold"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                      <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-1.5">
                         Amount (₹)
                       </label>
                       <input
@@ -655,11 +648,11 @@ export default function MaintenancePage() {
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
                         placeholder="₹"
-                        className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-lg font-black text-slate-900 focus:border-slate-900"
+                        className="w-full px-4 py-3 rounded-xl moto-input font-display text-lg font-bold"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                      <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-1.5">
                         Date
                       </label>
                       <input
@@ -667,13 +660,13 @@ export default function MaintenancePage() {
                         required
                         value={date}
                         onChange={(e) => setDate(e.target.value)}
-                        className="w-full px-3 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold focus:border-slate-900"
+                        className="w-full px-3 py-3 rounded-xl moto-input text-sm font-semibold"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-1.5">
                       Notes (Optional)
                     </label>
                     <input
@@ -681,19 +674,18 @@ export default function MaintenancePage() {
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Paid via GPay / Cash..."
-                      className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-semibold focus:border-slate-900"
+                      className="w-full px-4 py-3 rounded-xl moto-input text-sm font-medium"
                     />
                   </div>
                 </form>
               </div>
 
-              {/* Fixed Modal Footer */}
-              <div className="px-5 py-4 border-t border-slate-100 bg-white shrink-0">
+              <div className="px-5 py-4 border-t border-white/[0.08] shrink-0">
                 <button
                   form="maintenanceForm"
                   type="submit"
                   disabled={isSaving}
-                  className="w-full py-3.5 rounded-xl bg-slate-900 text-white font-extrabold text-sm hover:bg-slate-800 transition-all flex justify-center items-center gap-2 border-none cursor-pointer"
+                  className="w-full py-3.5 rounded-2xl btn-copper font-display font-bold text-sm flex justify-center items-center gap-2 border-none cursor-pointer"
                 >
                   {isSaving ? (
                     <Loader2 size={18} className="animate-spin" />
@@ -709,7 +701,7 @@ export default function MaintenancePage() {
           document.body
         )}
 
-      {/* DELETE CONFIRM ALERT (Rendered via Portal above Header) */}
+      {/* DELETE CONFIRM ALERT */}
       {deleteItem &&
         createPortal(
           <div className="fixed inset-0 z-[999]">
@@ -722,7 +714,7 @@ export default function MaintenancePage() {
               confirmText="Delete"
               isDanger={true}
               isLoading={isDeleting}
-              icon={<Trash2 size={28} />}
+              icon={<Trash2 size={26} />}
               onConfirm={handleDelete}
               onCancel={() => setDeleteItem(null)}
             />

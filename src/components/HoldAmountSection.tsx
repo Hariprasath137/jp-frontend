@@ -21,7 +21,6 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Bike-ku hold amount-eh illa na hide pannidum
   if (remaining === 0 && !isCleared) return null;
 
   const openModal = (defaultMode: "pay" | "edit") => {
@@ -94,34 +93,34 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
     <>
       <div
         className={cn(
-          "mt-2 p-3 rounded-2xl border space-y-2",
+          "mt-3 p-3.5 rounded-2xl border space-y-2.5",
           isCleared
-            ? "bg-emerald-50/70 border-emerald-200"
-            : "bg-amber-50/70 border-amber-200"
+            ? "bg-emerald-500/[0.08] border-emerald-400/25"
+            : "bg-amber-500/[0.08] border-amber-400/25"
         )}
       >
         <div className="flex justify-between items-center gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <div
               className={cn(
-                "w-7 h-7 rounded-lg flex items-center justify-center",
+                "w-8 h-8 rounded-xl flex items-center justify-center border",
                 isCleared
-                  ? "bg-emerald-100 text-emerald-600"
-                  : "bg-amber-100 text-amber-600"
+                  ? "bg-emerald-500/15 border-emerald-400/25 text-emerald-400"
+                  : "bg-amber-500/15 border-amber-400/25 text-amber-400"
               )}
             >
-              {isCleared ? <CheckCircle2 size={15} /> : <Wallet size={15} />}
+              {isCleared ? <CheckCircle2 size={16} /> : <Wallet size={16} />}
             </div>
             <div>
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+              <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400">
                 Hold / Pending Amount
               </p>
               {isCleared ? (
-                <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-700">
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300 mt-0.5">
                   Cleared ✓
                 </span>
               ) : (
-                <p className="text-sm font-black text-amber-700 flex items-center">
+                <p className="font-display text-sm font-bold text-amber-300 flex items-center tabular-nums mt-0.5">
                   <IndianRupee size={13} />
                   {remaining.toLocaleString("en-IN")} Pending
                 </p>
@@ -133,29 +132,28 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
             type="button"
             onClick={() => openModal(isCleared ? "edit" : "pay")}
             className={cn(
-              "px-3 py-1.5 rounded-lg text-[11px] font-extrabold flex items-center gap-1 border-none cursor-pointer transition-colors",
+              "px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95 border",
               isCleared
-                ? "bg-white text-emerald-700 hover:bg-emerald-100"
-                : "bg-amber-600 text-white hover:bg-amber-700"
+                ? "bg-white/[0.06] border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/15"
+                : "btn-copper border-amber-400/40"
             )}
           >
             <Edit size={12} /> {isCleared ? "Edit" : "Pay / Edit"}
           </button>
         </div>
 
-        {/* Payment History Log */}
         {history.length > 0 && (
-          <div className="pt-2 border-t border-black/5 space-y-1">
+          <div className="pt-2 border-t border-white/[0.07] space-y-1.5">
             {history.map((h) => (
               <div
                 key={h.id}
-                className="flex justify-between items-center text-[11px] text-slate-600 font-semibold"
+                className="flex justify-between items-center text-[11px] text-slate-400 font-medium"
               >
                 <span className="truncate pr-2">
                   Paid ({new Date(h.date).toLocaleDateString("en-GB")})
                   {h.note ? ` • ${h.note}` : ""}
                 </span>
-                <span className="font-bold text-emerald-700 shrink-0">
+                <span className="font-bold text-emerald-400 shrink-0 tabular-nums">
                   ₹{h.amount.toLocaleString("en-IN")}
                 </span>
               </div>
@@ -169,36 +167,34 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
         createPortal(
           <div
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150"
+            className="fixed inset-0 z-[999] flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-in fade-in duration-150"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[360px] bg-white rounded-3xl p-5 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150"
+              className="w-full max-w-[360px] moto-card rounded-[2rem] p-5 shadow-[0_32px_90px_rgba(0,0,0,0.95)] space-y-4 animate-in zoom-in-95 duration-200"
             >
               <div className="flex justify-between items-center">
-                <h3 className="text-base font-black text-slate-900">
+                <h3 className="font-display text-base font-bold text-white">
                   Update Hold Amount
                 </h3>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="w-8 h-8 bg-slate-100 rounded-full flex items-center justify-center text-slate-500 border-none cursor-pointer"
+                  className="w-8 h-8 bg-white/[0.07] hover:bg-white/[0.14] rounded-full flex items-center justify-center text-slate-300 border border-white/10 cursor-pointer transition-colors"
                 >
                   <X size={16} />
                 </button>
               </div>
 
-              {/* Current Balance Pill */}
-              <div className="bg-slate-50 px-4 py-3 rounded-xl border border-slate-200 flex justify-between items-center text-xs font-bold">
-                <span className="text-slate-500">Current Pending:</span>
-                <span className="text-base font-black text-amber-600">
+              <div className="bg-black/35 px-4 py-3 rounded-2xl border border-white/[0.08] flex justify-between items-center text-xs font-bold">
+                <span className="text-slate-400">Current Pending:</span>
+                <span className="font-display text-base font-bold text-amber-400 tabular-nums">
                   ₹{remaining.toLocaleString("en-IN")}
                 </span>
               </div>
 
-              {/* Mode Switcher */}
               {remaining > 0 && (
-                <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                <div className="grid grid-cols-2 gap-1.5 bg-black/40 p-1 rounded-2xl border border-white/[0.06]">
                   <button
                     type="button"
                     onClick={() => {
@@ -206,10 +202,10 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
                       setAmount("");
                     }}
                     className={cn(
-                      "py-2 rounded-lg text-xs font-extrabold border-none cursor-pointer",
+                      "py-2 rounded-xl text-xs font-bold border-none cursor-pointer transition-all",
                       mode === "pay"
-                        ? "bg-slate-900 text-white"
-                        : "bg-transparent text-slate-500"
+                        ? "btn-copper"
+                        : "bg-transparent text-slate-400 hover:text-white"
                     )}
                   >
                     Record Payment
@@ -221,10 +217,10 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
                       setAmount(String(remaining));
                     }}
                     className={cn(
-                      "py-2 rounded-lg text-xs font-extrabold border-none cursor-pointer",
+                      "py-2 rounded-xl text-xs font-bold border-none cursor-pointer transition-all",
                       mode === "edit"
-                        ? "bg-slate-900 text-white"
-                        : "bg-transparent text-slate-500"
+                        ? "btn-copper"
+                        : "bg-transparent text-slate-400 hover:text-white"
                     )}
                   >
                     Edit Balance
@@ -234,10 +230,8 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
 
               <form onSubmit={handleSubmit} className="space-y-3.5">
                 <div>
-                  <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
-                    {mode === "pay"
-                      ? "Amount Paid Now (₹)"
-                      : "Set Remaining Pending (₹)"}
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-1.5">
+                    {mode === "pay" ? "Amount Paid Now (₹)" : "Set Remaining Pending (₹)"}
                   </label>
                   <input
                     type="number"
@@ -247,12 +241,12 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder={mode === "pay" ? "e.g. 2000" : "0"}
-                    className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-xl font-black text-slate-900 focus:border-slate-900"
+                    className="w-full px-4 py-3 rounded-xl moto-input font-display text-xl font-bold"
                   />
                   {mode === "pay" && Number(amount) > 0 && (
-                    <p className="text-[11px] font-bold text-slate-500 mt-1.5">
+                    <p className="text-[11px] font-semibold text-slate-400 mt-1.5 tabular-nums">
                       New Pending Balance:{" "}
-                      <span className="text-slate-900">
+                      <span className="text-white font-bold">
                         ₹{Math.max(0, remaining - Number(amount)).toLocaleString("en-IN")}
                       </span>
                     </p>
@@ -261,7 +255,7 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
 
                 {mode === "pay" && (
                   <div>
-                    <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-1.5">
                       Note (Optional)
                     </label>
                     <input
@@ -269,7 +263,7 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                       placeholder="e.g. GPay / Cash after RC handed over"
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold"
+                      className="w-full px-4 py-2.5 rounded-xl moto-input text-sm font-medium"
                     />
                   </div>
                 )}
@@ -277,7 +271,7 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full py-3.5 rounded-xl bg-slate-900 text-white font-extrabold text-sm hover:bg-slate-800 flex justify-center items-center gap-2 border-none cursor-pointer"
+                  className="w-full py-3.5 rounded-2xl btn-copper font-display font-bold text-sm flex justify-center items-center gap-2 border-none cursor-pointer"
                 >
                   {saving ? (
                     <Loader2 size={18} className="animate-spin" />
@@ -288,13 +282,12 @@ export default function HoldAmountSection({ bike, onSave }: HoldAmountSectionPro
                   )}
                 </button>
 
-                {/* 1-Tap Full Clear Button */}
                 {remaining > 0 && (
                   <button
                     type="button"
                     disabled={saving}
                     onClick={handleFullClear}
-                    className="w-full py-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold text-xs hover:bg-emerald-100 flex justify-center items-center gap-1.5 cursor-pointer"
+                    className="w-full py-3 rounded-2xl bg-emerald-500/12 text-emerald-300 border border-emerald-400/30 font-bold text-xs hover:bg-emerald-500/20 flex justify-center items-center gap-1.5 cursor-pointer transition-all active:scale-95"
                   >
                     <CheckCircle2 size={15} /> Mark Full ₹
                     {remaining.toLocaleString("en-IN")} as Cleared

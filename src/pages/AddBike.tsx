@@ -29,10 +29,7 @@ export default function AddBike() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
 
-  // Bike Images
   const [bikeImages, setBikeImages] = useState<ImageState[]>([]);
-
-  // Dynamic Multiple Documents with Custom Name
   const [docImages, setDocImages] = useState<DocImageState[]>([]);
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
 
@@ -57,7 +54,6 @@ export default function AddBike() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // --- BIKE PHOTOS ---
   const handleMultipleBikeImages = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const files = Array.from(e.target.files);
@@ -74,7 +70,6 @@ export default function AddBike() {
     setBikeImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // --- DYNAMIC DOCUMENTS ---
   const handleMultipleDocs = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const files = Array.from(e.target.files);
@@ -86,7 +81,6 @@ export default function AddBike() {
       }));
       setDocImages((prev) => [...prev, ...newDocs]);
 
-      // Single document select panna udane Crop/Markup Editor auto-open aagum
       if (newDocs.length === 1) {
         setEditingDocId(newDocs[0].id);
       }
@@ -168,40 +162,41 @@ export default function AddBike() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
-      <div className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-4 flex items-center gap-4 shadow-sm">
+    <div className="min-h-full pb-16">
+      {/* Header */}
+      <div className="sticky top-0 z-20 bg-[#0b0d13]/90 backdrop-blur-xl border-b border-white/[0.07] px-4 py-3.5 flex items-center gap-3">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="p-2 bg-slate-100 rounded-xl text-slate-600 hover:bg-slate-200 border-none cursor-pointer"
+          className="w-9 h-9 bg-white/[0.06] hover:bg-white/[0.11] rounded-xl text-slate-300 flex items-center justify-center border border-white/10 cursor-pointer transition-all active:scale-90"
         >
-          <ArrowLeft size={20} />
+          <ArrowLeft size={18} />
         </button>
         <div>
-          <h1 className="text-xl font-bold text-slate-900 leading-tight">
+          <h1 className="font-display text-lg font-bold text-white leading-tight">
             Add New Bike
           </h1>
-          <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">
-            Inventory Entry
+          <p className="text-[10px] text-orange-400 font-bold uppercase tracking-[0.2em]">
+            Showroom Intake Entry
           </p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="p-5 space-y-6">
-        {/* 1. Multiple Bike Images Section */}
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+      <form onSubmit={handleSubmit} className="p-4 space-y-4">
+        {/* 1. Multiple Bike Images */}
+        <div className="moto-card p-4.5 rounded-[1.5rem] animate-stagger" style={{ ["--i" as string]: 0 }}>
           <div className="flex justify-between items-center mb-3">
-            <h3 className="text-sm font-bold text-slate-900">Bike Photos</h3>
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
+            <h3 className="font-display text-sm font-bold text-white">Bike Photos</h3>
+            <span className="text-[10px] font-bold text-orange-400 bg-orange-500/10 border border-orange-500/25 px-2 py-0.5 rounded-full uppercase tracking-wider">
               {bikeImages.length} Added
             </span>
           </div>
 
-          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
             {bikeImages.map((img, idx) => (
               <div
                 key={idx}
-                className="relative w-28 h-28 shrink-0 rounded-xl overflow-hidden border border-slate-200"
+                className="relative w-24 h-24 shrink-0 rounded-2xl overflow-hidden border border-white/15 animate-in zoom-in-95"
               >
                 <img
                   src={img.preview}
@@ -211,14 +206,14 @@ export default function AddBike() {
                 <button
                   type="button"
                   onClick={() => removeBikeImage(idx)}
-                  className="absolute top-1 right-1 w-6 h-6 bg-black/60 rounded-full flex items-center justify-center text-white cursor-pointer border-none"
+                  className="absolute top-1.5 right-1.5 w-6 h-6 bg-black/75 hover:bg-rose-500 rounded-full flex items-center justify-center text-white cursor-pointer border border-white/20 transition-colors"
                 >
                   <X size={12} />
                 </button>
               </div>
             ))}
 
-            <div className="relative w-28 h-28 shrink-0 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer">
+            <div className="relative w-24 h-24 shrink-0 rounded-2xl border-2 border-dashed border-white/15 bg-white/[0.03] hover:bg-orange-500/[0.06] hover:border-orange-500/40 flex flex-col items-center justify-center text-slate-400 hover:text-orange-300 transition-all cursor-pointer">
               <input
                 type="file"
                 multiple
@@ -226,33 +221,32 @@ export default function AddBike() {
                 onChange={handleMultipleBikeImages}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
               />
-              <ImagePlus size={24} className="mb-1 text-slate-400" />
+              <ImagePlus size={22} className="mb-1" />
               <span className="text-[10px] font-bold">Add Photo</span>
             </div>
           </div>
         </div>
 
-        {/* 2. Dynamic Multiple Documents Section (With Crop & Markup Editor) */}
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-          <div className="flex justify-between items-center border-b border-slate-100 pb-2">
-            <h3 className="text-sm font-bold text-slate-900">Documents</h3>
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
+        {/* 2. Documents */}
+        <div className="moto-card p-4.5 rounded-[1.5rem] space-y-3.5 animate-stagger" style={{ ["--i" as string]: 1 }}>
+          <div className="flex justify-between items-center border-b border-white/[0.07] pb-2.5">
+            <h3 className="font-display text-sm font-bold text-white">Documents</h3>
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
               {docImages.length} Added
             </span>
           </div>
 
           {docImages.length > 0 && (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {docImages.map((doc, idx) => (
                 <div
                   key={doc.id}
-                  className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200"
+                  className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-black/30 border border-white/10 animate-in zoom-in-95"
                 >
-                  {/* Thumbnail (Tap to Crop / Mark) */}
                   <button
                     type="button"
                     onClick={() => setEditingDocId(doc.id)}
-                    className="relative w-14 h-14 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-white p-0 cursor-pointer"
+                    className="relative w-13 h-13 rounded-xl overflow-hidden border border-white/15 shrink-0 bg-[#0e1017] p-0 cursor-pointer"
                     title="Crop or Mark Document"
                   >
                     <img
@@ -261,14 +255,14 @@ export default function AddBike() {
                       className="w-full h-full object-cover"
                     />
                     {doc.isEdited && (
-                      <span className="absolute bottom-0.5 left-0.5 bg-emerald-600 text-white text-[7px] font-extrabold px-1 rounded uppercase">
+                      <span className="absolute bottom-0 inset-x-0 bg-emerald-600/95 text-white text-[7px] font-extrabold text-center uppercase py-0.5">
                         Edited
                       </span>
                     )}
                   </button>
 
                   <div className="flex-1 min-w-0">
-                    <label className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mb-1">
+                    <label className="block text-[9px] font-bold text-slate-500 uppercase tracking-[0.18em] mb-1">
                       Document Name
                     </label>
                     <input
@@ -277,36 +271,33 @@ export default function AddBike() {
                       onChange={(e) => handleDocNameChange(doc.id, e.target.value)}
                       placeholder="e.g. RC Front, Insurance, NOC..."
                       required
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 focus:ring-2 focus:ring-slate-900 outline-none text-sm font-bold text-slate-900"
+                      className="w-full px-3 py-2 rounded-xl moto-input text-xs font-bold"
                     />
                   </div>
 
-                  {/* Crop / Draw Button */}
                   <button
                     type="button"
                     onClick={() => setEditingDocId(doc.id)}
-                    className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border-none cursor-pointer shrink-0 hover:bg-blue-100"
+                    className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/25 text-sky-400 flex items-center justify-center cursor-pointer shrink-0 hover:bg-sky-500/25 transition-colors"
                     title="Crop & Mark Document"
                   >
-                    <Crop size={15} />
+                    <Crop size={14} />
                   </button>
 
-                  {/* Remove Button */}
                   <button
                     type="button"
                     onClick={() => removeDocImage(doc.id)}
-                    className="w-8 h-8 rounded-lg bg-red-50 text-red-500 flex items-center justify-center border-none cursor-pointer shrink-0 hover:bg-red-100"
+                    className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-400/25 text-rose-400 flex items-center justify-center cursor-pointer shrink-0 hover:bg-rose-500/25 transition-colors"
                     title={`Remove Document ${idx + 1}`}
                   >
-                    <X size={16} />
+                    <X size={15} />
                   </button>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Add Documents Upload Box */}
-          <div className="relative w-full py-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer">
+          <div className="relative w-full py-4 rounded-2xl border-2 border-dashed border-white/15 bg-white/[0.025] hover:bg-orange-500/[0.05] hover:border-orange-500/40 flex flex-col items-center justify-center text-slate-400 hover:text-orange-300 transition-all cursor-pointer">
             <input
               type="file"
               multiple
@@ -314,25 +305,23 @@ export default function AddBike() {
               onChange={handleMultipleDocs}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
             />
-            <FileText size={22} className="mb-1 text-slate-400" />
-            <span className="text-xs font-bold text-slate-600">
-              + Add Document Photos
-            </span>
-            <span className="text-[10px] font-semibold text-slate-400 mt-0.5">
+            <FileText size={21} className="mb-1" />
+            <span className="text-xs font-bold text-slate-200">+ Add Document Photos</span>
+            <span className="text-[10px] font-medium text-slate-500 mt-0.5">
               Tap crop icon to trim, circle or highlight
             </span>
           </div>
         </div>
 
         {/* 3. Vehicle Basic Details */}
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-          <h3 className="text-sm font-bold text-slate-900 mb-2 border-b border-slate-100 pb-2">
+        <div className="moto-card p-4.5 rounded-[1.5rem] space-y-3.5 animate-stagger" style={{ ["--i" as string]: 2 }}>
+          <h3 className="font-display text-sm font-bold text-white border-b border-white/[0.07] pb-2.5">
             Vehicle Details
           </h3>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                 Make
               </label>
               <input
@@ -342,11 +331,11 @@ export default function AddBike() {
                 onChange={handleInputChange}
                 placeholder="Yamaha"
                 required
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-slate-900 outline-none text-sm font-bold"
+                className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                 Model
               </label>
               <input
@@ -356,14 +345,14 @@ export default function AddBike() {
                 onChange={handleInputChange}
                 placeholder="FZ V3"
                 required
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-slate-900 outline-none text-sm font-bold"
+                className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                 Reg Number
               </label>
               <input
@@ -373,11 +362,11 @@ export default function AddBike() {
                 onChange={handleInputChange}
                 placeholder="TN 11 AB 1234"
                 required
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-slate-900 outline-none text-sm font-bold uppercase"
+                className="w-full px-3.5 py-3 rounded-xl moto-input font-mono text-xs font-bold uppercase tracking-wider"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                 Year
               </label>
               <input
@@ -387,14 +376,14 @@ export default function AddBike() {
                 onChange={handleInputChange}
                 placeholder="2021"
                 required
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-slate-900 outline-none text-sm font-bold"
+                className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold tabular-nums"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                 KM Driven
               </label>
               <input
@@ -404,11 +393,11 @@ export default function AddBike() {
                 onChange={handleInputChange}
                 placeholder="15000"
                 required
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-slate-900 outline-none text-sm font-bold"
+                className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest mb-1.5 text-red-500">
+              <label className="block text-[10px] font-bold uppercase tracking-[0.18em] mb-1.5 text-rose-400">
                 Pending Challan (₹)
               </label>
               <input
@@ -417,21 +406,21 @@ export default function AddBike() {
                 value={formData.pendingChallan}
                 onChange={handleInputChange}
                 placeholder="0"
-                className="w-full px-4 py-3 rounded-xl bg-red-50 border border-red-200 focus:ring-2 focus:ring-red-500 outline-none text-sm font-bold text-red-700"
+                className="w-full px-3.5 py-3 rounded-xl bg-rose-500/[0.08] border border-rose-500/25 focus:border-rose-400 outline-none text-sm font-bold text-rose-300 tabular-nums"
               />
             </div>
           </div>
         </div>
 
         {/* 4. Purchase Details */}
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-          <h3 className="text-sm font-bold text-slate-900 mb-2 border-b border-slate-100 pb-2">
+        <div className="moto-card p-4.5 rounded-[1.5rem] space-y-3.5 animate-stagger" style={{ ["--i" as string]: 3 }}>
+          <h3 className="font-display text-sm font-bold text-white border-b border-white/[0.07] pb-2.5">
             Purchase & Seller Details
           </h3>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-bold text-emerald-400 uppercase tracking-[0.18em] mb-1.5">
                 Purchase Price (₹)
               </label>
               <input
@@ -441,11 +430,11 @@ export default function AddBike() {
                 onChange={handleInputChange}
                 placeholder="₹"
                 required
-                className="w-full px-4 py-3 rounded-xl bg-green-50 border border-green-200 focus:ring-2 focus:ring-green-500 outline-none text-lg font-black text-green-700"
+                className="w-full px-3.5 py-3 rounded-xl bg-emerald-500/[0.08] border border-emerald-400/25 focus:border-emerald-400 outline-none font-display text-lg font-bold text-emerald-300 tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                 Purchased Date
               </label>
               <input
@@ -454,27 +443,27 @@ export default function AddBike() {
                 value={formData.purchaseDate}
                 onChange={handleInputChange}
                 required
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-slate-900 outline-none text-sm font-bold"
+                className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold"
               />
             </div>
-            <div>
-            <label className="block text-[10px] font-bold text-amber-600 uppercase tracking-widest mb-1.5">
-              Hold / Pending Amount (₹)
-            </label>
-            <input
-              type="number"
-              name="holdAmount"
-              value={formData.holdAmount}
-              onChange={handleInputChange}
-              placeholder="0 (Optional)"
-              className="w-full px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 focus:ring-2 focus:ring-amber-500 outline-none text-sm font-bold text-amber-800"
-            />
-          </div>
+            <div className="col-span-2">
+              <label className="block text-[10px] font-bold text-amber-400 uppercase tracking-[0.18em] mb-1.5">
+                Hold / Pending Amount (₹ Optional)
+              </label>
+              <input
+                type="number"
+                name="holdAmount"
+                value={formData.holdAmount}
+                onChange={handleInputChange}
+                placeholder="0 (Optional)"
+                className="w-full px-3.5 py-3 rounded-xl bg-amber-500/[0.08] border border-amber-400/25 focus:border-amber-400 outline-none text-sm font-bold text-amber-300 tabular-nums"
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                 Seller Name
               </label>
               <input
@@ -483,11 +472,11 @@ export default function AddBike() {
                 value={formData.sellerName}
                 onChange={handleInputChange}
                 placeholder="Name"
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-slate-900 outline-none text-sm font-bold"
+                className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                 Seller Phone
               </label>
               <input
@@ -496,15 +485,15 @@ export default function AddBike() {
                 value={formData.sellerPhone}
                 onChange={handleInputChange}
                 placeholder="10-digit number"
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-slate-900 outline-none text-sm font-bold"
+                className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold tabular-nums"
               />
             </div>
           </div>
         </div>
 
         {/* 5. Notes Section */}
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-          <h3 className="text-sm font-bold text-slate-900 mb-3 border-b border-slate-100 pb-2">
+        <div className="moto-card p-4.5 rounded-[1.5rem] animate-stagger" style={{ ["--i" as string]: 4 }}>
+          <h3 className="font-display text-sm font-bold text-white mb-3 border-b border-white/[0.07] pb-2.5">
             Extra Notes
           </h3>
           <textarea
@@ -513,7 +502,7 @@ export default function AddBike() {
             onChange={handleInputChange}
             placeholder="Any pending works, promises made to seller, or bike condition notes..."
             rows={3}
-            className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-slate-900 outline-none text-sm font-medium resize-none"
+            className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-medium resize-none"
           />
         </div>
 
@@ -522,24 +511,22 @@ export default function AddBike() {
           type="submit"
           disabled={isLoading}
           className={cn(
-            "w-full py-4 rounded-xl bg-slate-900 text-white font-extrabold hover:bg-slate-800 transition-all flex justify-center items-center gap-2 shadow-lg shadow-slate-900/20 border-none cursor-pointer",
+            "w-full py-4 rounded-2xl btn-copper font-display font-bold text-sm flex justify-center items-center gap-2 border-none cursor-pointer",
             isLoading && "opacity-70 cursor-not-allowed"
           )}
         >
           {isLoading ? (
             <>
-              <Loader2 size={20} className="animate-spin" /> Uploading Data &
-              Images...
+              <Loader2 size={19} className="animate-spin" /> Uploading Data & Images...
             </>
           ) : (
             <>
-              <Plus size={20} /> Save Bike to Inventory
+              <Plus size={19} strokeWidth={2.8} /> Save Bike to Inventory
             </>
           )}
         </button>
       </form>
 
-      {/* DOCUMENT CROP & MARKUP EDITOR */}
       <DocumentEditorModal
         isOpen={!!activeEditingDoc}
         imageSrc={activeEditingDoc?.preview || ""}

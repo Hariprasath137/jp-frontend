@@ -1,22 +1,32 @@
 // src/pages/Inventory.tsx
 import { useEffect, useState, useMemo } from "react";
-import { useNavigate, Link } from "react-router-dom"; // <-- Link import panniyachu
-import {  Plus, Bike as BikeIcon, Search, IndianRupee, Calendar, ArrowLeft, ArrowUpDown } from "lucide-react";
+import { useNavigate, Link } from "react-router-dom";
+import {
+  Plus,
+  Bike as BikeIcon,
+  Search,
+  IndianRupee,
+  Calendar,
+  ArrowLeft,
+  ArrowUpDown,
+  Gauge,
+  ChevronRight,
+} from "lucide-react";
 import { getBikes } from "../services/bikeService";
 import type { Bike } from "../types";
-import { cn,getBikeTotalCost, sortBikes, type BikeSortOption } from "../lib/utils";
+import { cn, getBikeTotalCost, sortBikes, type BikeSortOption } from "../lib/utils";
 import { BikeListSkeleton } from "../components/Skeletons";
+import RegPlateBadge from "../components/RegPlateBadge";
 
 export default function Inventory() {
   const navigate = useNavigate();
   const [bikes, setBikes] = useState<Bike[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Filters State
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<'all' | 'in-stock' | 'sold'>('all');
-  const [monthFilter, setMonthFilter] = useState<string>('all'); // Format: 'YYYY-MM'
-
+  const [statusFilter, setStatusFilter] = useState<"all" | "in-stock" | "sold">("all");
+  const [monthFilter, setMonthFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<BikeSortOption>("date-desc");
 
   useEffect(() => {
@@ -33,22 +43,21 @@ export default function Inventory() {
     fetchInventory();
   }, []);
 
-  // Generate Unique Months for Dropdown (e.g., "2023-10")
   const availableMonths = useMemo(() => {
-    const months = new Set(bikes.map(b => b.purchaseDate.substring(0, 7)));
+    const months = new Set(bikes.map((b) => b.purchaseDate.substring(0, 7)));
     return Array.from(months).sort().reverse();
   }, [bikes]);
 
-  // Apply Filters + Sorting
   const filteredBikes = useMemo(() => {
-    const filtered = bikes.filter(bike => {
-      if (bike.status === 'returned') return false;
+    const filtered = bikes.filter((bike) => {
+      if (bike.status === "returned") return false;
 
-      const matchSearch = bike.make.toLowerCase().includes(search.toLowerCase()) || 
-                          bike.model.toLowerCase().includes(search.toLowerCase()) || 
-                          bike.regNo.toLowerCase().includes(search.toLowerCase());
-      const matchStatus = statusFilter === 'all' || bike.status === statusFilter;
-      const matchMonth = monthFilter === 'all' || bike.purchaseDate.startsWith(monthFilter);
+      const matchSearch =
+        bike.make.toLowerCase().includes(search.toLowerCase()) ||
+        bike.model.toLowerCase().includes(search.toLowerCase()) ||
+        bike.regNo.toLowerCase().includes(search.toLowerCase());
+      const matchStatus = statusFilter === "all" || bike.status === statusFilter;
+      const matchMonth = monthFilter === "all" || bike.purchaseDate.startsWith(monthFilter);
       return matchSearch && matchStatus && matchMonth;
     });
 
@@ -56,60 +65,80 @@ export default function Inventory() {
   }, [bikes, search, statusFilter, monthFilter, sortBy]);
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
-      <div className="sticky top-0 z-20 bg-white/90 backdrop-blur-xl border-b border-slate-200">
-        
+    <div className="min-h-full pb-28">
+      {/* Sticky Glass Control Deck */}
+      <div className="sticky top-0 z-20 bg-[#0b0d13]/90 backdrop-blur-xl border-b border-white/[0.07]">
         {/* Header */}
-        <div className="px-5 pt-4 pb-3 flex justify-between items-center">
+        <div className="px-4 pt-3.5 pb-3 flex justify-between items-center">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate(-1)} className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center border-none cursor-pointer hover:bg-slate-200">
-              <ArrowLeft size={20} />
+            <button
+              onClick={() => navigate(-1)}
+              className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-slate-300 flex items-center justify-center border border-white/10 cursor-pointer transition-all active:scale-90"
+            >
+              <ArrowLeft size={18} />
             </button>
             <div>
-              <h1 className="text-xl font-bold text-slate-900 leading-tight">Inventory</h1>
-              <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{filteredBikes.length} Bikes</p>
+              <h1 className="font-display text-lg font-bold text-white leading-tight">
+                Inventory
+              </h1>
+              <p className="text-[10px] text-orange-400 font-bold uppercase tracking-[0.2em] tabular-nums">
+                {filteredBikes.length} {filteredBikes.length === 1 ? "Bike" : "Bikes"} Listed
+              </p>
             </div>
           </div>
-          <button onClick={() => navigate("/add-bike")} className="w-10 h-10 bg-slate-900 text-white rounded-xl flex items-center justify-center shadow-md hover:bg-slate-800 transition-colors border-none cursor-pointer">
-            <Plus size={20} />
+          <button
+            onClick={() => navigate("/add-bike")}
+            className="w-9 h-9 btn-copper rounded-xl flex items-center justify-center border-none cursor-pointer"
+            title="Add New Bike"
+          >
+            <Plus size={19} strokeWidth={2.8} />
           </button>
         </div>
 
         {/* Search, Month & Sort Controls */}
-        <div className="px-5 pb-3 space-y-2">
+        <div className="px-4 pb-3 space-y-2">
           <div className="relative">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input 
-              type="text" 
-              placeholder="Search make, model, reg no..." 
+            <Search
+              size={15}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+            />
+            <input
+              type="text"
+              placeholder="Search make, model, reg no..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="w-full pl-9 pr-4 py-2.5 moto-input rounded-xl text-sm font-medium"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            {/* Month Filter */}
             <div className="relative">
               <select
                 value={monthFilter}
                 onChange={(e) => setMonthFilter(e.target.value)}
-                className="appearance-none w-full pl-9 pr-3 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-slate-900 truncate"
+                className="appearance-none w-full pl-9 pr-3 py-2.5 moto-input rounded-xl text-xs font-bold text-slate-200 cursor-pointer truncate"
               >
                 <option value="all">All Time</option>
-                {availableMonths.map(m => (
-                  <option key={m} value={m}>{new Date(m + "-01").toLocaleDateString('en-US', {month: 'short', year: 'numeric'})}</option>
+                {availableMonths.map((m) => (
+                  <option key={m} value={m}>
+                    {new Date(m + "-01").toLocaleDateString("en-US", {
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </option>
                 ))}
               </select>
-              <Calendar size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <Calendar
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-orange-400 pointer-events-none"
+              />
             </div>
 
-            {/* Sort Dropdown */}
             <div className="relative">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as BikeSortOption)}
-                className="appearance-none w-full pl-9 pr-3 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-slate-900 truncate"
+                className="appearance-none w-full pl-9 pr-3 py-2.5 moto-input rounded-xl text-xs font-bold text-slate-200 cursor-pointer truncate"
               >
                 <option value="date-desc">Date: Latest</option>
                 <option value="date-asc">Date: Oldest</option>
@@ -118,64 +147,126 @@ export default function Inventory() {
                 <option value="name-asc">Name: A → Z</option>
                 <option value="name-desc">Name: Z → A</option>
               </select>
-              <ArrowUpDown size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <ArrowUpDown
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-sky-400 pointer-events-none"
+              />
             </div>
           </div>
         </div>
 
-        {/* Status Tabs */}
-        <div className="px-5 pb-4 flex gap-2 overflow-x-auto no-scrollbar">
-          {['all', 'in-stock', 'sold'].map((status) => (
-            <button
-              key={status}
-              onClick={() => setStatusFilter(status as any)}
-              className={cn(
-                "px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all border-none cursor-pointer",
-                statusFilter === status 
-                  ? "bg-slate-900 text-white shadow-md" 
-                  : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-              )}
-            >
-              {status === 'all' ? 'All Bikes' : status.replace('-', ' ')}
-            </button>
-          ))}
+        {/* Status Segmented Tabs */}
+        <div className="px-4 pb-3">
+          <div className="flex gap-1.5 p-1 rounded-2xl bg-black/40 border border-white/[0.06]">
+            {[
+              { id: "all", label: "All Bikes" },
+              { id: "in-stock", label: "In Stock" },
+              { id: "sold", label: "Sold" },
+            ].map((tab) => {
+              const active = statusFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setStatusFilter(tab.id as any)}
+                  className={cn(
+                    "flex-1 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-200 border-none cursor-pointer",
+                    active
+                      ? "bg-gradient-to-r from-orange-500 to-amber-500 text-[#090a0e] shadow-md shadow-orange-500/25"
+                      : "bg-transparent text-slate-400 hover:text-white"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* List */}
-      <div className="p-5">
+      {/* Bike List */}
+      <div className="p-4">
         {loading ? (
           <BikeListSkeleton />
-          ) : filteredBikes.length === 0 ? (
-          <div className="text-center py-20 text-slate-400 font-bold">No bikes found.</div>
+        ) : filteredBikes.length === 0 ? (
+          <div className="moto-card rounded-3xl text-center py-16 px-6 space-y-2">
+            <BikeIcon size={38} className="mx-auto text-slate-700 mb-2" />
+            <p className="font-display font-bold text-slate-300 text-base">
+              No bikes found
+            </p>
+            <p className="text-xs text-slate-500">
+              Try changing your search or status filter.
+            </p>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {filteredBikes.map((bike) => (
-              /* THE FIX: Changed from div with onClick to <Link> */
-              <Link to={`/bike/${bike.id}`} key={bike.id} className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 flex gap-4 cursor-pointer hover:shadow-md transition-all active:scale-[0.98] no-underline">
-                <div className="w-28 h-28 rounded-xl bg-slate-100 overflow-hidden shrink-0 relative">
+          <div className="grid grid-cols-1 gap-3.5">
+            {filteredBikes.map((bike, idx) => (
+              <Link
+                to={`/bike/${bike.id}`}
+                key={bike.id}
+                style={{ ["--i" as string]: Math.min(idx, 10) }}
+                className="animate-stagger moto-card-interactive p-3 rounded-[1.35rem] flex gap-3.5 cursor-pointer no-underline group"
+              >
+                {/* Thumbnail */}
+                <div className="w-[104px] h-[104px] rounded-2xl bg-[#0e1017] overflow-hidden shrink-0 relative border border-white/10">
                   {bike.images?.[0] ? (
-                    /* THE FIX: Added pointer-events-none and select-none to image */
-                    <img src={bike.images[0]} className="w-full h-full object-cover pointer-events-none select-none" alt={bike.model} />
+                    <img
+                      src={bike.images[0]}
+                      className="w-full h-full object-cover pointer-events-none select-none transition-transform duration-500 group-hover:scale-105"
+                      alt={bike.model}
+                    />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center"><BikeIcon className="text-slate-300"/></div>
-                  )}
-                  {bike.status === 'sold' && (
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none">
-                      <span className="text-white font-black uppercase tracking-widest text-[10px] bg-red-600 px-2 py-1 rounded">SOLD</span>
+                    <div className="w-full h-full flex items-center justify-center">
+                      <BikeIcon className="text-slate-700" size={26} />
                     </div>
                   )}
+                  <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
+                  {bike.status === "sold" ? (
+                    <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
+                      <span className="text-emerald-300 font-display font-bold uppercase tracking-[0.18em] text-[10px] bg-emerald-950/85 border border-emerald-400/40 px-2.5 py-1 rounded-full shadow-lg">
+                        SOLD
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/65 backdrop-blur-md text-[8px] font-bold uppercase tracking-wider text-orange-300 border border-orange-400/30">
+                      <span className="w-1 h-1 rounded-full bg-orange-400 animate-pulse" />
+                      Stock
+                    </span>
+                  )}
                 </div>
-                <div className="flex-1 min-w-0 py-1 flex flex-col justify-between">
+
+                {/* Details */}
+                <div className="flex-1 min-w-0 py-0.5 flex flex-col justify-between">
                   <div>
-                    <h3 className="text-base font-extrabold text-slate-900 truncate">{bike.make} {bike.model}</h3>
-                    <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">{bike.regNo} • {bike.year}</p>
+                    <div className="flex items-start justify-between gap-1.5">
+                      <h3 className="font-display text-[15px] font-bold text-white truncate leading-snug">
+                        {bike.make} {bike.model}
+                      </h3>
+                      <ChevronRight
+                        size={15}
+                        className="text-slate-600 group-hover:text-orange-400 group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                      <RegPlateBadge regNo={bike.regNo} size="sm" />
+                      <span className="text-[10px] font-bold text-slate-400 bg-white/[0.06] px-1.5 py-0.5 rounded-md border border-white/[0.06]">
+                        {bike.year}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between items-end mt-2">
-                    <p className="text-xs text-slate-400 font-bold">{bike.kmDriven.toLocaleString()} km</p>
-                    <p className={cn("text-base font-black flex items-center", bike.status === 'sold' ? "text-slate-400" : "text-green-600")}>
-                     
-                    <IndianRupee size={14} className="mr-0.5" />{getBikeTotalCost(bike).toLocaleString('en-IN')}
+
+                  <div className="flex justify-between items-center pt-2.5 mt-2 border-t border-white/[0.06]">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 font-semibold tabular-nums">
+                      <Gauge size={12} className="text-slate-500" />
+                      {bike.kmDriven.toLocaleString("en-IN")} km
+                    </span>
+                    <p
+                      className={cn(
+                        "font-display text-base font-bold flex items-center tabular-nums leading-none",
+                        bike.status === "sold" ? "text-slate-400" : "text-emerald-400"
+                      )}
+                    >
+                      <IndianRupee size={13} className="mr-0.5 opacity-80" />
+                      {getBikeTotalCost(bike).toLocaleString("en-IN")}
                     </p>
                   </div>
                 </div>

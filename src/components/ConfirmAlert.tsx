@@ -12,7 +12,7 @@ interface ConfirmAlertProps {
   onConfirm: () => void;
   onCancel: () => void;
   isLoading?: boolean;
-  isDanger?: boolean; // True na button Red color la varum (eg: Delete/Logout)
+  isDanger?: boolean;
   icon?: ReactNode;
 }
 
@@ -31,41 +31,56 @@ export default function ConfirmAlert({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-1000 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-opacity">
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 w-full max-w-[320px] shadow-2xl flex flex-col items-center text-center animate-in zoom-in-95 duration-200">
-        
-        <div className={cn(
-          "w-16 h-16 rounded-2xl flex items-center justify-center mb-5 border shadow-sm",
-          isDanger ? "bg-red-50 border-red-100 text-red-500" : "bg-blue-50 border-blue-100 text-blue-500"
-        )}>
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150">
+      <div className="relative moto-card rounded-[2rem] p-6 w-full max-w-[330px] shadow-[0_32px_80px_rgba(0,0,0,0.9)] flex flex-col items-center text-center animate-in zoom-in-95 duration-200 overflow-hidden">
+        <div
+          className={cn(
+            "absolute -top-12 w-40 h-28 rounded-full blur-[50px] pointer-events-none",
+            isDanger ? "bg-rose-500/25" : "bg-orange-500/25"
+          )}
+        />
+
+        <div
+          className={cn(
+            "relative w-16 h-16 rounded-2xl flex items-center justify-center mb-5 border shadow-lg",
+            isDanger
+              ? "bg-rose-500/12 border-rose-500/30 text-rose-400"
+              : "bg-orange-500/12 border-orange-500/30 text-orange-400"
+          )}
+        >
           {icon || <AlertTriangle size={28} />}
         </div>
-        
-        <h3 className="text-xl font-bold text-slate-900 mb-2 m-0 tracking-tight">{title}</h3>
-        <p className="text-slate-500 font-semibold text-sm mb-8 m-0 leading-relaxed">{message}</p>
-        
-        <div className="flex w-full gap-3">
-          <button 
-            onClick={onCancel} 
+
+        <h3 className="relative font-display text-xl font-bold text-white mb-2 m-0 tracking-tight">
+          {title}
+        </h3>
+        <p className="relative text-slate-400 font-medium text-sm mb-7 m-0 leading-relaxed">
+          {message}
+        </p>
+
+        <div className="relative flex w-full gap-2.5">
+          <button
+            onClick={onCancel}
             disabled={isLoading}
-            className="flex-1 py-3.5 rounded-xl bg-slate-100 text-slate-600 font-bold hover:bg-slate-200 transition-colors cursor-pointer border-none"
+            className="flex-1 py-3.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.11] text-slate-300 font-bold text-sm transition-all cursor-pointer border border-white/10 active:scale-95"
           >
             {cancelText}
           </button>
-          
-          <button 
-            onClick={onConfirm} 
+
+          <button
+            onClick={onConfirm}
             disabled={isLoading}
             className={cn(
-              "flex-1 py-3.5 rounded-xl text-white font-bold transition-colors flex justify-center items-center shadow-md cursor-pointer border-none",
-              isDanger ? "bg-red-500 hover:bg-red-600" : "bg-slate-900 hover:bg-slate-800",
+              "flex-1 py-3.5 rounded-2xl font-bold text-sm transition-all flex justify-center items-center shadow-lg cursor-pointer border-none active:scale-95",
+              isDanger
+                ? "bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-rose-500/30 hover:brightness-110"
+                : "btn-copper",
               isLoading && "opacity-70 cursor-not-allowed"
             )}
           >
             {isLoading ? <Loader2 size={18} className="animate-spin" /> : confirmText}
           </button>
         </div>
-
       </div>
     </div>
   );

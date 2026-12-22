@@ -1,10 +1,13 @@
 // src/pages/NetProfitPage.tsx
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, IndianRupee } from "lucide-react";
+import { ArrowLeft, IndianRupee, Calendar, TrendingUp } from "lucide-react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { StatsPageSkeleton } from "../components/Skeletons";
+import { cn } from "../lib/utils";
+import AnimatedNumber from "../components/AnimatedNumber";
+import RegPlateBadge from "../components/RegPlateBadge";
 
 const getPastMonths = () => {
   const months = [];
@@ -68,135 +71,173 @@ export default function NetProfitPage() {
   const netProfit = grossProfit - totalMaintenance;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col pb-10">
-      <header className="sticky top-0 z-20 flex items-center gap-3 p-4 bg-white border-b border-slate-200">
-        <button
-          onClick={() => navigate(-1)}
-          className="p-2 rounded-xl bg-slate-100 text-slate-600 border-none cursor-pointer"
-        >
-          <ArrowLeft size={20} />
-        </button>
-        <h1 className="text-lg font-bold text-slate-900">Net Profit Breakdown</h1>
-      </header>
-
-      <div className="p-4">
-        <select
-          value={selectedMonth}
-          onChange={(e) => setSelectedMonth(e.target.value)}
-          className="w-full p-3 mb-4 bg-white border border-slate-200 rounded-xl font-bold text-slate-700 outline-none"
-        >
-          {months.map((m) => (
-            <option key={m.value} value={m.value}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-        {loading ? (
-          <StatsPageSkeleton />
-        ) : (
-          <>
-
-        {/* Top Calculation Card */}
-        <div className="bg-green-600 text-white p-5 rounded-2xl shadow-lg shadow-green-200 mb-6">
-          <p className="text-green-100 text-sm mb-1 font-medium">
-            Net Profit • {months.find((m) => m.value === selectedMonth)?.label}
-          </p>
-          <h2 className="text-3xl font-black flex items-center mb-4">
-            <IndianRupee size={28} />
-            {netProfit.toLocaleString("en-IN")}
-          </h2>
-
-          <div className="grid grid-cols-3 gap-2 border-t border-green-500 pt-3 text-xs">
-            <div>
-              <p className="text-green-200">Gross Profit</p>
-              <p className="font-bold flex items-center mt-0.5">
-                <IndianRupee size={12} />
-                {grossProfit.toLocaleString("en-IN")}
-              </p>
-            </div>
-            <div>
-              <p className="text-green-200">Shop Bills</p>
-              <p className="font-bold text-rose-200 flex items-center mt-0.5">
-                - <IndianRupee size={12} />
-                {totalMaintenance.toLocaleString("en-IN")}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-green-200">Total Sales</p>
-              <p className="font-bold flex items-center justify-end mt-0.5">
-                <IndianRupee size={12} />
-                {totalSales.toLocaleString("en-IN")}
-              </p>
-            </div>
+    <div className="min-h-full flex flex-col pb-28">
+      <header className="sticky top-0 z-20 bg-[#0b0d13]/90 backdrop-blur-xl border-b border-white/[0.07]">
+        <div className="flex items-center gap-3 px-4 pt-3.5 pb-3">
+          <button
+            onClick={() => navigate(-1)}
+            className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-slate-300 flex items-center justify-center border border-white/10 cursor-pointer transition-all active:scale-90"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div>
+            <h1 className="font-display text-lg font-bold text-white leading-tight">
+              Net Profit Breakdown
+            </h1>
+            <p className="text-[10px] text-emerald-400 font-bold uppercase tracking-[0.2em]">
+              Gross Minus Shop Bills
+            </p>
           </div>
         </div>
 
-        {/* List of Sold Bikes */}
-        <h3 className="font-bold text-slate-400 uppercase text-xs tracking-wider mb-3">
-          Sold Bikes ({filteredBikes.length})
-        </h3>
-        <div className="space-y-3">
-          {filteredBikes.length === 0 ? (
-            <p className="text-center text-slate-400 py-10">No sales this month</p>
-          ) : null}
-          {filteredBikes.map((bike) => {
-            const purchase = Number(bike.purchasePrice || 0);
-            const challan = Number(bike.pendingChallan || 0);
-            const expense = getExpensesTotal(bike);
-            const sold = Number(bike.soldPrice || 0);
-            const profit = sold - (purchase + challan + expense);
+        <div className="px-4 pb-3.5">
+          <div className="relative">
+            <select
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="appearance-none w-full pl-10 pr-4 py-2.5 moto-input rounded-xl text-xs font-bold text-slate-200 cursor-pointer"
+            >
+              {months.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <Calendar
+              size={15}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-400 pointer-events-none"
+            />
+          </div>
+        </div>
+      </header>
 
-            return (
-              <div
-                key={bike.id}
-                onClick={() => navigate(`/bike/${bike.id}`)}
-                className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm cursor-pointer active:scale-95 transition-transform"
-              >
-                <div className="flex justify-between items-start mb-2">
-                  <h4 className="font-bold text-slate-900">
-                    {bike.make} {bike.model}
-                  </h4>
-                  <span
-                    className={
-                      profit >= 0
-                        ? "bg-green-100 text-green-700 font-bold px-2 py-1 rounded-lg text-xs"
-                        : "bg-red-100 text-red-700 font-bold px-2 py-1 rounded-lg text-xs"
-                    }
-                  >
-                    {profit >= 0 ? "+" : ""}₹{profit.toLocaleString("en-IN")}
-                  </span>
+      <div className="p-4">
+        {loading ? (
+          <StatsPageSkeleton />
+        ) : (
+          <div className="space-y-5">
+            {/* Top Calculation Card */}
+            <div className="relative overflow-hidden rounded-[2rem] p-5.5 border border-emerald-400/25 bg-gradient-to-br from-[#0f2920] via-[#111d1a] to-[#0f121a] shadow-2xl hero-shine animate-in zoom-in-95">
+              <div className="absolute -top-12 -right-12 w-44 h-44 bg-emerald-500/25 rounded-full blur-[60px] pointer-events-none" />
+              <div className="relative z-10 flex items-center gap-2 text-[10px] font-bold text-emerald-300 uppercase tracking-[0.2em] mb-1.5">
+                <TrendingUp size={13} />
+                Net Profit • {months.find((m) => m.value === selectedMonth)?.label}
+              </div>
+              <h2 className="relative z-10 font-display text-3xl font-bold text-white flex items-center mb-4 tabular-nums">
+                <IndianRupee size={25} className="text-emerald-400 mr-0.5" />
+                <AnimatedNumber value={netProfit} duration={650} />
+              </h2>
+
+              <div className="relative z-10 grid grid-cols-3 gap-2 pt-3.5 border-t border-white/10 text-[11px]">
+                <div className="bg-white/[0.04] rounded-xl p-2.5 border border-white/[0.07]">
+                  <p className="text-slate-400 text-[9px] font-bold uppercase tracking-wider">
+                    Gross
+                  </p>
+                  <p className="font-display font-bold text-emerald-300 flex items-center mt-1 tabular-nums">
+                    <IndianRupee size={10} />
+                    {grossProfit.toLocaleString("en-IN")}
+                  </p>
                 </div>
-                <div className="text-xs text-slate-500 space-y-1">
-                  <p className="flex justify-between">
-                    <span>Reg:</span>
-                    <span className="font-semibold text-slate-700">{bike.regNo}</span>
+                <div className="bg-white/[0.04] rounded-xl p-2.5 border border-white/[0.07]">
+                  <p className="text-slate-400 text-[9px] font-bold uppercase tracking-wider">
+                    Bills
                   </p>
-                  <p className="flex justify-between">
-                    <span>Purchase Price:</span>
-                    <span>₹{purchase.toLocaleString("en-IN")}</span>
+                  <p className="font-display font-bold text-rose-300 flex items-center mt-1 tabular-nums">
+                    -<IndianRupee size={10} />
+                    {totalMaintenance.toLocaleString("en-IN")}
                   </p>
-                  {challan > 0 && (
-                    <p className="flex justify-between">
-                      <span>Pending Challan:</span>
-                      <span className="text-red-500">₹{challan.toLocaleString("en-IN")}</span>
-                    </p>
-                  )}
-                  <p className="flex justify-between">
-                    <span>Expenses:</span>
-                    <span className="text-red-500">₹{expense.toLocaleString("en-IN")}</span>
+                </div>
+                <div className="bg-white/[0.04] rounded-xl p-2.5 border border-white/[0.07] text-right">
+                  <p className="text-slate-400 text-[9px] font-bold uppercase tracking-wider">
+                    Sales
                   </p>
-                  <p className="flex justify-between border-t border-slate-100 pt-1 mt-1">
-                    <span>Sold For:</span>
-                    <span className="font-bold text-slate-900">
-                      ₹{sold.toLocaleString("en-IN")}
-                    </span>
+                  <p className="font-display font-bold text-white flex items-center justify-end mt-1 tabular-nums">
+                    <IndianRupee size={10} />
+                    {totalSales.toLocaleString("en-IN")}
                   </p>
                 </div>
               </div>
-            );
-          })}
-        </div>
-        </>
+            </div>
+
+            {/* List of Sold Bikes */}
+            <div>
+              <h3 className="font-bold text-slate-500 uppercase text-[10px] tracking-[0.22em] mb-3 pl-1">
+                Sold Bikes ({filteredBikes.length})
+              </h3>
+              <div className="space-y-3">
+                {filteredBikes.length === 0 ? (
+                  <div className="moto-card rounded-2xl text-center text-slate-400 py-12 text-sm font-semibold">
+                    No sales this month
+                  </div>
+                ) : (
+                  filteredBikes.map((bike, idx) => {
+                    const purchase = Number(bike.purchasePrice || 0);
+                    const challan = Number(bike.pendingChallan || 0);
+                    const expense = getExpensesTotal(bike);
+                    const sold = Number(bike.soldPrice || 0);
+                    const profit = sold - (purchase + challan + expense);
+
+                    return (
+                      <div
+                        key={bike.id}
+                        style={{ ["--i" as string]: Math.min(idx, 10) }}
+                        onClick={() => navigate(`/bike/${bike.id}`)}
+                        className="animate-stagger moto-card-interactive p-4 rounded-2xl cursor-pointer space-y-3"
+                      >
+                        <div className="flex justify-between items-start gap-2">
+                          <div className="min-w-0 space-y-1.5">
+                            <h4 className="font-display font-bold text-white text-[15px] truncate">
+                              {bike.make} {bike.model}
+                            </h4>
+                            <RegPlateBadge regNo={bike.regNo} size="sm" />
+                          </div>
+                          <span
+                            className={cn(
+                              "font-display font-bold px-2.5 py-1 rounded-full text-xs border shrink-0 tabular-nums",
+                              profit >= 0
+                                ? "bg-emerald-500/15 border-emerald-400/30 text-emerald-300"
+                                : "bg-rose-500/15 border-rose-400/30 text-rose-300"
+                            )}
+                          >
+                            {profit >= 0 ? "+" : ""}₹{profit.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+
+                        <div className="text-xs text-slate-400 space-y-1.5 pt-2.5 border-t border-white/[0.06] tabular-nums">
+                          <p className="flex justify-between">
+                            <span>Purchase Price</span>
+                            <span className="text-slate-200 font-semibold">
+                              ₹{purchase.toLocaleString("en-IN")}
+                            </span>
+                          </p>
+                          {challan > 0 && (
+                            <p className="flex justify-between">
+                              <span>Pending Challan</span>
+                              <span className="text-rose-400 font-semibold">
+                                ₹{challan.toLocaleString("en-IN")}
+                              </span>
+                            </p>
+                          )}
+                          <p className="flex justify-between">
+                            <span>Expenses</span>
+                            <span className="text-rose-400 font-semibold">
+                              ₹{expense.toLocaleString("en-IN")}
+                            </span>
+                          </p>
+                          <p className="flex justify-between items-center border-t border-dashed border-white/10 pt-2 mt-1.5">
+                            <span className="font-bold text-slate-300">Sold For</span>
+                            <span className="font-display text-sm font-bold text-white">
+                              ₹{sold.toLocaleString("en-IN")}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>

@@ -38,49 +38,25 @@ type EditingTarget = {
   id: string;
 } | null;
 
-// Load dynamic bike documents or convert legacy 4 fields automatically
 const extractExistingDocuments = (data: Bike): EditableExistingDoc[] => {
   if (Array.isArray(data.documents)) return data.documents;
   const legacyDocs: EditableExistingDoc[] = [];
   if (data.rcFrontUrl)
-    legacyDocs.push({
-      id: "legacy-rc-front",
-      name: "RC Front",
-      url: data.rcFrontUrl,
-    });
+    legacyDocs.push({ id: "legacy-rc-front", name: "RC Front", url: data.rcFrontUrl });
   if (data.rcBackUrl)
-    legacyDocs.push({
-      id: "legacy-rc-back",
-      name: "RC Back",
-      url: data.rcBackUrl,
-    });
+    legacyDocs.push({ id: "legacy-rc-back", name: "RC Back", url: data.rcBackUrl });
   if (data.insuranceUrl)
-    legacyDocs.push({
-      id: "legacy-insurance",
-      name: "Insurance",
-      url: data.insuranceUrl,
-    });
+    legacyDocs.push({ id: "legacy-insurance", name: "Insurance", url: data.insuranceUrl });
   if (data.sellerIdProofUrl)
-    legacyDocs.push({
-      id: "legacy-seller-id",
-      name: "Seller ID",
-      url: data.sellerIdProofUrl,
-    });
+    legacyDocs.push({ id: "legacy-seller-id", name: "Seller ID", url: data.sellerIdProofUrl });
   return legacyDocs;
 };
 
-// Load multiple buyer documents or convert legacy single idProofUrl
 const extractBuyerDocuments = (data: Bike): EditableExistingDoc[] => {
   if (!data.customer) return [];
   if (Array.isArray(data.customer.documents)) return data.customer.documents;
   if (data.customer.idProofUrl) {
-    return [
-      {
-        id: "legacy-buyer-id",
-        name: "Buyer ID",
-        url: data.customer.idProofUrl,
-      },
-    ];
+    return [{ id: "legacy-buyer-id", name: "Buyer ID", url: data.customer.idProofUrl }];
   }
   return [];
 };
@@ -93,23 +69,16 @@ export default function EditBikePage() {
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState<Partial<Bike>>({});
 
-  // Gallery Image States
   const [existingImages, setExistingImages] = useState<string[]>([]);
-  const [newImages, setNewImages] = useState<
-    { file: File; preview: string }[]
-  >([]);
+  const [newImages, setNewImages] = useState<{ file: File; preview: string }[]>([]);
 
-  // Bike Documents States
   const [existingDocs, setExistingDocs] = useState<EditableExistingDoc[]>([]);
   const [newDocs, setNewDocs] = useState<NewDocItem[]>([]);
 
-  // Buyer Info & Multiple Buyer Documents States (For Sold Bikes)
   const [buyerName, setBuyerName] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
   const [buyerAddress, setBuyerAddress] = useState("");
-  const [existingBuyerDocs, setExistingBuyerDocs] = useState<
-    EditableExistingDoc[]
-  >([]);
+  const [existingBuyerDocs, setExistingBuyerDocs] = useState<EditableExistingDoc[]>([]);
   const [newBuyerDocs, setNewBuyerDocs] = useState<NewDocItem[]>([]);
 
   const [editingTarget, setEditingTarget] = useState<EditingTarget>(null);
@@ -143,7 +112,6 @@ export default function EditBikePage() {
     }));
   };
 
-  // --- GALLERY IMAGE HANDLING ---
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const filesArray = Array.from(e.target.files);
@@ -157,16 +125,13 @@ export default function EditBikePage() {
   };
 
   const removeExistingImage = (indexToRemove: number) => {
-    setExistingImages((prev) =>
-      prev.filter((_, index) => index !== indexToRemove)
-    );
+    setExistingImages((prev) => prev.filter((_, index) => index !== indexToRemove));
   };
 
   const removeNewImage = (indexToRemove: number) => {
     setNewImages((prev) => prev.filter((_, index) => index !== indexToRemove));
   };
 
-  // --- BIKE DOCUMENT HANDLING ---
   const handleAddDocs = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const filesArray = Array.from(e.target.files);
@@ -185,9 +150,7 @@ export default function EditBikePage() {
   };
 
   const renameExistingDoc = (docId: string, name: string) => {
-    setExistingDocs((prev) =>
-      prev.map((d) => (d.id === docId ? { ...d, name } : d))
-    );
+    setExistingDocs((prev) => prev.map((d) => (d.id === docId ? { ...d, name } : d)));
   };
 
   const removeExistingDoc = (docId: string) => {
@@ -198,9 +161,7 @@ export default function EditBikePage() {
   };
 
   const renameNewDoc = (docId: string, name: string) => {
-    setNewDocs((prev) =>
-      prev.map((d) => (d.id === docId ? { ...d, name } : d))
-    );
+    setNewDocs((prev) => prev.map((d) => (d.id === docId ? { ...d, name } : d)));
   };
 
   const removeNewDoc = (docId: string) => {
@@ -210,7 +171,6 @@ export default function EditBikePage() {
     }
   };
 
-  // --- BUYER DOCUMENT HANDLING ---
   const handleAddBuyerDocs = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const filesArray = Array.from(e.target.files);
@@ -229,9 +189,7 @@ export default function EditBikePage() {
   };
 
   const renameExistingBuyerDoc = (docId: string, name: string) => {
-    setExistingBuyerDocs((prev) =>
-      prev.map((d) => (d.id === docId ? { ...d, name } : d))
-    );
+    setExistingBuyerDocs((prev) => prev.map((d) => (d.id === docId ? { ...d, name } : d)));
   };
 
   const removeExistingBuyerDoc = (docId: string) => {
@@ -242,9 +200,7 @@ export default function EditBikePage() {
   };
 
   const renameNewBuyerDoc = (docId: string, name: string) => {
-    setNewBuyerDocs((prev) =>
-      prev.map((d) => (d.id === docId ? { ...d, name } : d))
-    );
+    setNewBuyerDocs((prev) => prev.map((d) => (d.id === docId ? { ...d, name } : d)));
   };
 
   const removeNewBuyerDoc = (docId: string) => {
@@ -254,7 +210,6 @@ export default function EditBikePage() {
     }
   };
 
-  // Active Document for Crop & Markup Modal
   const activeEditorDoc = (() => {
     if (!editingTarget) return null;
     if (editingTarget.kind === "existing") {
@@ -265,9 +220,7 @@ export default function EditBikePage() {
     }
     if (editingTarget.kind === "new") {
       const found = newDocs.find((d) => d.id === editingTarget.id);
-      return found
-        ? { src: found.preview, title: found.name || "Edit Document" }
-        : null;
+      return found ? { src: found.preview, title: found.name || "Edit Document" } : null;
     }
     if (editingTarget.kind === "existingBuyer") {
       const found = existingBuyerDocs.find((d) => d.id === editingTarget.id);
@@ -276,9 +229,7 @@ export default function EditBikePage() {
         : null;
     }
     const found = newBuyerDocs.find((d) => d.id === editingTarget.id);
-    return found
-      ? { src: found.preview, title: found.name || "Edit Buyer Doc" }
-      : null;
+    return found ? { src: found.preview, title: found.name || "Edit Buyer Doc" } : null;
   })();
 
   const handleSaveEditedDoc = (editedFile: File, editedPreview: string) => {
@@ -286,9 +237,7 @@ export default function EditBikePage() {
     if (editingTarget.kind === "existing") {
       setExistingDocs((prev) =>
         prev.map((d) =>
-          d.id === editingTarget.id
-            ? { ...d, editedFile, previewUrl: editedPreview }
-            : d
+          d.id === editingTarget.id ? { ...d, editedFile, previewUrl: editedPreview } : d
         )
       );
     } else if (editingTarget.kind === "new") {
@@ -302,9 +251,7 @@ export default function EditBikePage() {
     } else if (editingTarget.kind === "existingBuyer") {
       setExistingBuyerDocs((prev) =>
         prev.map((d) =>
-          d.id === editingTarget.id
-            ? { ...d, editedFile, previewUrl: editedPreview }
-            : d
+          d.id === editingTarget.id ? { ...d, editedFile, previewUrl: editedPreview } : d
         )
       );
     } else {
@@ -319,7 +266,6 @@ export default function EditBikePage() {
     setEditingTarget(null);
   };
 
-  // --- SUBMIT ---
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id) return;
@@ -351,8 +297,7 @@ export default function EditBikePage() {
             const url = await uploadImageToCloudinary(item.file);
             return {
               id: item.id,
-              name:
-                item.name.trim() || `Document ${existingDocs.length + idx + 1}`,
+              name: item.name.trim() || `Document ${existingDocs.length + idx + 1}`,
               url,
             };
           })
@@ -374,24 +319,16 @@ export default function EditBikePage() {
             const url = await uploadImageToCloudinary(item.file);
             return {
               id: item.id,
-              name:
-                item.name.trim() ||
-                `Buyer Doc ${existingBuyerDocs.length + idx + 1}`,
+              name: item.name.trim() || `Buyer Doc ${existingBuyerDocs.length + idx + 1}`,
               url,
             };
           })
         ),
       ]);
 
-      const finalImages = [
-        ...existingImages,
-        ...uploadedGalleryUrls.filter(Boolean),
-      ];
+      const finalImages = [...existingImages, ...uploadedGalleryUrls.filter(Boolean)];
       const finalDocuments = [...finalExistingDocs, ...uploadedNewDocs];
-      const finalBuyerDocuments = [
-        ...finalExistingBuyerDocs,
-        ...uploadedNewBuyerDocs,
-      ];
+      const finalBuyerDocuments = [...finalExistingBuyerDocs, ...uploadedNewBuyerDocs];
 
       const updatedData: Partial<Bike> = {
         ...formData,
@@ -425,45 +362,47 @@ export default function EditBikePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 size={32} className="animate-spin text-blue-600" />
+      <div className="min-h-full bg-showroom flex flex-col items-center justify-center gap-3">
+        <Loader2 size={30} className="animate-spin text-orange-400" />
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
+          Loading Vehicle...
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col relative overflow-hidden">
+    <div className="min-h-full flex flex-col relative overflow-hidden pb-10">
       {/* Header */}
-      <header className="sticky top-0 z-20 flex items-center justify-between p-4 bg-white/90 backdrop-blur-md border-b border-slate-200 shrink-0">
+      <header className="sticky top-0 z-20 flex items-center justify-between px-4 py-3.5 bg-[#0b0d13]/90 backdrop-blur-xl border-b border-white/[0.07] shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate(-1)}
-            className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center border-none cursor-pointer hover:bg-slate-200"
+            className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-slate-300 flex items-center justify-center border border-white/10 cursor-pointer transition-all active:scale-90"
           >
-            <ArrowLeft size={20} />
+            <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="text-lg font-black text-slate-900 leading-tight">
+            <h1 className="font-display text-lg font-bold text-white leading-tight">
               Edit Details
             </h1>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+            <p className="text-[10px] font-mono font-bold text-orange-400 uppercase tracking-widest">
               {formData.regNo}
             </p>
           </div>
         </div>
       </header>
 
-      {/* Form Content */}
-      <div className="flex-1 overflow-y-auto no-scrollbar p-5">
-        <form id="editForm" onSubmit={handleSubmit} className="space-y-6">
+      <div className="flex-1 overflow-y-auto no-scrollbar p-4">
+        <form id="editForm" onSubmit={handleSubmit} className="space-y-4">
           {/* Section 1: Gallery Photos */}
-          <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4">
-            <h2 className="text-sm font-black text-slate-900 mb-2 border-b border-slate-100 pb-2">
+          <div className="moto-card p-4.5 rounded-[1.5rem] space-y-3.5">
+            <h2 className="font-display text-sm font-bold text-white border-b border-white/[0.07] pb-2.5">
               Bike Photos
             </h2>
 
-            <div className="flex flex-wrap gap-3">
-              <div className="relative w-20 h-20 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center hover:bg-slate-100 cursor-pointer transition-colors shrink-0">
+            <div className="flex flex-wrap gap-2.5">
+              <div className="relative w-20 h-20 rounded-2xl border-2 border-dashed border-white/15 bg-white/[0.03] flex flex-col items-center justify-center hover:border-orange-500/40 hover:bg-orange-500/[0.05] text-slate-400 hover:text-orange-300 cursor-pointer transition-all shrink-0">
                 <input
                   type="file"
                   multiple
@@ -471,28 +410,22 @@ export default function EditBikePage() {
                   onChange={handleImageSelect}
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                 />
-                <ImagePlus size={20} className="text-slate-400 mb-1" />
-                <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">
-                  Add
-                </span>
+                <ImagePlus size={19} className="mb-1" />
+                <span className="text-[9px] font-bold uppercase tracking-wider">Add</span>
               </div>
 
               {existingImages.map((url, idx) => (
                 <div
                   key={`existing-${idx}`}
-                  className="relative w-20 h-20 rounded-xl border border-slate-200 shrink-0 overflow-hidden"
+                  className="relative w-20 h-20 rounded-2xl border border-white/15 shrink-0 overflow-hidden"
                 >
-                  <img
-                    src={url}
-                    className="w-full h-full object-cover"
-                    alt="bike"
-                  />
+                  <img src={url} className="w-full h-full object-cover" alt="bike" />
                   <button
                     type="button"
                     onClick={() => removeExistingImage(idx)}
-                    className="absolute top-1 right-1 w-6 h-6 bg-red-500/90 text-white rounded-full flex items-center justify-center cursor-pointer border-none shadow-sm z-20"
+                    className="absolute top-1 right-1 w-5.5 h-5.5 bg-rose-500/95 text-white rounded-full flex items-center justify-center cursor-pointer border border-white/20 shadow-sm z-20"
                   >
-                    <X size={12} />
+                    <X size={11} />
                   </button>
                 </div>
               ))}
@@ -500,20 +433,19 @@ export default function EditBikePage() {
               {newImages.map((item, idx) => (
                 <div
                   key={`new-${idx}`}
-                  className="relative w-20 h-20 rounded-xl border-2 border-blue-200 shrink-0 overflow-hidden"
+                  className="relative w-20 h-20 rounded-2xl border-2 border-orange-400/60 shrink-0 overflow-hidden"
                 >
                   <img
                     src={item.preview}
-                    className="w-full h-full object-cover opacity-80"
+                    className="w-full h-full object-cover opacity-85"
                     alt="preview"
                   />
-                  <div className="absolute inset-0 border-2 border-blue-400 rounded-xl pointer-events-none"></div>
                   <button
                     type="button"
                     onClick={() => removeNewImage(idx)}
-                    className="absolute top-1 right-1 w-6 h-6 bg-red-500/90 text-white rounded-full flex items-center justify-center cursor-pointer border-none shadow-sm z-20"
+                    className="absolute top-1 right-1 w-5.5 h-5.5 bg-rose-500/95 text-white rounded-full flex items-center justify-center cursor-pointer border border-white/20 shadow-sm z-20"
                   >
-                    <X size={12} />
+                    <X size={11} />
                   </button>
                 </div>
               ))}
@@ -522,21 +454,20 @@ export default function EditBikePage() {
 
           {/* Sales & Buyer Information (Only visible if sold) */}
           {formData.status === "sold" && (
-            <div className="bg-green-50/50 p-5 rounded-3xl shadow-sm border border-green-100 space-y-4">
-              <h2 className="text-sm font-black text-green-800 mb-2 border-b border-green-200/50 pb-2 flex items-center gap-2">
-                <CheckCircle size={16} className="text-green-600" /> Sales &
-                Buyer Information
+            <div className="bg-emerald-500/[0.06] p-4.5 rounded-[1.5rem] border border-emerald-400/25 space-y-3.5">
+              <h2 className="font-display text-sm font-bold text-emerald-300 border-b border-emerald-400/20 pb-2.5 flex items-center gap-2">
+                <CheckCircle size={15} className="text-emerald-400" /> Sales & Buyer Information
               </h2>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-extrabold text-green-700 uppercase tracking-widest mb-1.5">
+                  <label className="block text-[10px] font-bold text-emerald-300 uppercase tracking-[0.18em] mb-1.5">
                     Final Sold Price
                   </label>
                   <div className="relative">
                     <IndianRupee
-                      size={16}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-green-600"
+                      size={14}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-400"
                     />
                     <input
                       type="number"
@@ -544,12 +475,12 @@ export default function EditBikePage() {
                       value={formData.soldPrice || ""}
                       onChange={handleChange}
                       required
-                      className="w-full pl-9 pr-4 py-3 rounded-xl bg-white border border-green-200 outline-none text-sm font-black text-slate-900 focus:border-green-500"
+                      className="w-full pl-8 pr-3 py-3 rounded-xl moto-input font-display text-sm font-bold tabular-nums"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-extrabold text-green-700 uppercase tracking-widest mb-1.5">
+                  <label className="block text-[10px] font-bold text-emerald-300 uppercase tracking-[0.18em] mb-1.5">
                     Sold Date
                   </label>
                   <input
@@ -558,17 +489,17 @@ export default function EditBikePage() {
                     value={formData.soldDate || ""}
                     onChange={handleChange}
                     required
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-green-200 outline-none text-sm font-bold text-slate-900 focus:border-green-500"
+                    className="w-full px-3 py-3 rounded-xl moto-input text-sm font-semibold"
                   />
                 </div>
               </div>
 
-              <div className="space-y-3 pt-2 border-t border-green-200/50">
-                <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2.5 pt-2 border-t border-emerald-400/15">
+                <div className="grid grid-cols-2 gap-2.5">
                   <div className="relative">
                     <User
-                      size={15}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-green-600/70"
+                      size={14}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-400/70"
                     />
                     <input
                       type="text"
@@ -576,13 +507,13 @@ export default function EditBikePage() {
                       onChange={(e) => setBuyerName(e.target.value)}
                       placeholder="Buyer Name"
                       required
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-green-200 outline-none text-sm font-bold text-slate-900"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl moto-input text-sm font-semibold"
                     />
                   </div>
                   <div className="relative">
                     <Phone
-                      size={15}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-green-600/70"
+                      size={14}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-400/70"
                     />
                     <input
                       type="tel"
@@ -590,44 +521,40 @@ export default function EditBikePage() {
                       onChange={(e) => setBuyerPhone(e.target.value)}
                       placeholder="Buyer Phone"
                       required
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-green-200 outline-none text-sm font-bold text-slate-900"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl moto-input text-sm font-semibold tabular-nums"
                     />
                   </div>
                 </div>
                 <div className="relative">
                   <MapPin
-                    size={15}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-green-600/70"
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-400/70"
                   />
                   <input
                     type="text"
                     value={buyerAddress}
                     onChange={(e) => setBuyerAddress(e.target.value)}
                     placeholder="Buyer Address"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-green-200 outline-none text-sm font-bold text-slate-900"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl moto-input text-sm font-semibold"
                   />
                 </div>
               </div>
 
               {/* Multiple Buyer Documents Editor */}
-              <div className="space-y-3 pt-2 border-t border-green-200/50">
-                <div className="flex justify-between items-center">
-                  <label className="text-[10px] font-extrabold text-green-700 uppercase tracking-widest">
-                    Buyer Documents ({existingBuyerDocs.length + newBuyerDocs.length})
-                  </label>
-                </div>
+              <div className="space-y-2.5 pt-2 border-t border-emerald-400/15">
+                <label className="block text-[10px] font-bold text-emerald-300 uppercase tracking-[0.18em]">
+                  Buyer Documents ({existingBuyerDocs.length + newBuyerDocs.length})
+                </label>
 
                 {existingBuyerDocs.map((doc) => (
                   <div
                     key={doc.id}
-                    className="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-green-200"
+                    className="flex items-center gap-2.5 p-2 rounded-xl bg-black/30 border border-emerald-400/20"
                   >
                     <button
                       type="button"
-                      onClick={() =>
-                        setEditingTarget({ kind: "existingBuyer", id: doc.id })
-                      }
-                      className="relative w-12 h-12 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-50 p-0 cursor-pointer"
+                      onClick={() => setEditingTarget({ kind: "existingBuyer", id: doc.id })}
+                      className="relative w-12 h-12 rounded-lg overflow-hidden border border-white/15 shrink-0 bg-[#0e1017] p-0 cursor-pointer"
                     >
                       <img
                         src={doc.previewUrl || doc.url}
@@ -635,7 +562,7 @@ export default function EditBikePage() {
                         className="w-full h-full object-cover"
                       />
                       {doc.editedFile && (
-                        <span className="absolute bottom-0 left-0 right-0 bg-emerald-600 text-white text-[7px] font-extrabold text-center uppercase">
+                        <span className="absolute bottom-0 inset-x-0 bg-emerald-600 text-white text-[7px] font-extrabold text-center uppercase">
                           Edited
                         </span>
                       )}
@@ -644,19 +571,15 @@ export default function EditBikePage() {
                     <input
                       type="text"
                       value={doc.name}
-                      onChange={(e) =>
-                        renameExistingBuyerDoc(doc.id, e.target.value)
-                      }
+                      onChange={(e) => renameExistingBuyerDoc(doc.id, e.target.value)}
                       placeholder="Label (e.g. Aadhaar, Delivery...)"
-                      className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 outline-none text-xs font-bold text-slate-900"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-lg moto-input text-xs font-bold"
                     />
 
                     <button
                       type="button"
-                      onClick={() =>
-                        setEditingTarget({ kind: "existingBuyer", id: doc.id })
-                      }
-                      className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border-none cursor-pointer shrink-0"
+                      onClick={() => setEditingTarget({ kind: "existingBuyer", id: doc.id })}
+                      className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-400/25 flex items-center justify-center cursor-pointer shrink-0"
                     >
                       <Crop size={14} />
                     </button>
@@ -664,7 +587,7 @@ export default function EditBikePage() {
                     <button
                       type="button"
                       onClick={() => removeExistingBuyerDoc(doc.id)}
-                      className="w-8 h-8 rounded-lg bg-red-50 text-red-500 flex items-center justify-center border-none cursor-pointer shrink-0"
+                      className="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-400/25 flex items-center justify-center cursor-pointer shrink-0"
                     >
                       <X size={15} />
                     </button>
@@ -674,21 +597,19 @@ export default function EditBikePage() {
                 {newBuyerDocs.map((doc) => (
                   <div
                     key={doc.id}
-                    className="flex items-center gap-2.5 p-2 rounded-xl bg-blue-50/70 border border-blue-200"
+                    className="flex items-center gap-2.5 p-2 rounded-xl bg-sky-500/[0.08] border border-sky-400/25"
                   >
                     <button
                       type="button"
-                      onClick={() =>
-                        setEditingTarget({ kind: "newBuyer", id: doc.id })
-                      }
-                      className="relative w-12 h-12 rounded-lg overflow-hidden border border-blue-300 shrink-0 bg-white p-0 cursor-pointer"
+                      onClick={() => setEditingTarget({ kind: "newBuyer", id: doc.id })}
+                      className="relative w-12 h-12 rounded-lg overflow-hidden border border-sky-400/40 shrink-0 bg-[#0e1017] p-0 cursor-pointer"
                     >
                       <img
                         src={doc.preview}
                         alt="new buyer doc"
                         className="w-full h-full object-cover"
                       />
-                      <span className="absolute bottom-0 left-0 right-0 bg-blue-600 text-white text-[7px] font-extrabold text-center uppercase">
+                      <span className="absolute bottom-0 inset-x-0 bg-sky-600 text-white text-[7px] font-extrabold text-center uppercase">
                         {doc.isEdited ? "Edited" : "New"}
                       </span>
                     </button>
@@ -698,15 +619,13 @@ export default function EditBikePage() {
                       value={doc.name}
                       onChange={(e) => renameNewBuyerDoc(doc.id, e.target.value)}
                       placeholder="Label (e.g. Aadhaar, Delivery...)"
-                      className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-white border border-blue-200 outline-none text-xs font-bold text-slate-900"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-lg moto-input text-xs font-bold"
                     />
 
                     <button
                       type="button"
-                      onClick={() =>
-                        setEditingTarget({ kind: "newBuyer", id: doc.id })
-                      }
-                      className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center border-none cursor-pointer shrink-0"
+                      onClick={() => setEditingTarget({ kind: "newBuyer", id: doc.id })}
+                      className="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 flex items-center justify-center cursor-pointer shrink-0"
                     >
                       <Crop size={14} />
                     </button>
@@ -714,14 +633,14 @@ export default function EditBikePage() {
                     <button
                       type="button"
                       onClick={() => removeNewBuyerDoc(doc.id)}
-                      className="w-8 h-8 rounded-lg bg-red-50 text-red-500 flex items-center justify-center border-none cursor-pointer shrink-0"
+                      className="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-400/25 flex items-center justify-center cursor-pointer shrink-0"
                     >
                       <X size={15} />
                     </button>
                   </div>
                 ))}
 
-                <div className="relative w-full py-3 rounded-xl border-2 border-dashed border-green-300 bg-white/80 flex items-center justify-center gap-2 text-green-700 hover:bg-white transition-colors cursor-pointer">
+                <div className="relative w-full py-3 rounded-xl border-2 border-dashed border-emerald-400/30 bg-emerald-500/[0.04] hover:bg-emerald-500/[0.08] flex items-center justify-center gap-2 text-emerald-300 transition-colors cursor-pointer">
                   <input
                     type="file"
                     multiple
@@ -730,22 +649,20 @@ export default function EditBikePage() {
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                   />
                   <ImagePlus size={16} />
-                  <span className="text-xs font-bold">
-                    + Add Buyer Photos / ID Proofs
-                  </span>
+                  <span className="text-xs font-bold">+ Add Buyer Photos / ID Proofs</span>
                 </div>
               </div>
             </div>
           )}
 
           {/* Section 2: Vehicle Info */}
-          <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4">
-            <h2 className="text-sm font-black text-slate-900 mb-2 border-b border-slate-100 pb-2">
+          <div className="moto-card p-4.5 rounded-[1.5rem] space-y-3.5">
+            <h2 className="font-display text-sm font-bold text-white border-b border-white/[0.07] pb-2.5">
               Vehicle Information
             </h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                   Brand / Make
                 </label>
                 <input
@@ -754,11 +671,11 @@ export default function EditBikePage() {
                   value={formData.make || ""}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold focus:border-blue-500"
+                  className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                   Model
                 </label>
                 <input
@@ -767,14 +684,14 @@ export default function EditBikePage() {
                   value={formData.model || ""}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold focus:border-blue-500"
+                  className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                   Reg Number
                 </label>
                 <input
@@ -783,11 +700,11 @@ export default function EditBikePage() {
                   value={formData.regNo || ""}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-black uppercase focus:border-blue-500"
+                  className="w-full px-3.5 py-3 rounded-xl moto-input font-mono text-xs font-bold uppercase tracking-wider"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                   Mfg Year
                 </label>
                 <input
@@ -796,13 +713,13 @@ export default function EditBikePage() {
                   value={formData.year || ""}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold focus:border-blue-500"
+                  className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                 KM Driven
               </label>
               <input
@@ -811,26 +728,26 @@ export default function EditBikePage() {
                 value={formData.kmDriven || ""}
                 onChange={handleChange}
                 required
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold focus:border-blue-500"
+                className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold tabular-nums"
               />
             </div>
           </div>
 
           {/* Section 3: Acquisition Details */}
-          <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4">
-            <h2 className="text-sm font-black text-slate-900 mb-2 border-b border-slate-100 pb-2">
+          <div className="moto-card p-4.5 rounded-[1.5rem] space-y-3.5">
+            <h2 className="font-display text-sm font-bold text-white border-b border-white/[0.07] pb-2.5">
               Acquisition Details
             </h2>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                   Purchase Price
                 </label>
                 <div className="relative">
                   <IndianRupee
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
                   />
                   <input
                     type="number"
@@ -838,51 +755,51 @@ export default function EditBikePage() {
                     value={formData.purchasePrice || ""}
                     onChange={handleChange}
                     required
-                    className="w-full pl-9 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold focus:border-blue-500"
+                    className="w-full pl-8 pr-3 py-3 rounded-xl moto-input text-sm font-bold tabular-nums"
                   />
                 </div>
               </div>
               <div>
-              <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest mb-1.5">
-                Hold / Pending Amount
-              </label>
-              <div className="relative">
-                <IndianRupee
-                  size={16}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-amber-500"
-                />
-                <input
-                  type="number"
-                  name="holdAmount"
-                  value={formData.holdAmount ?? ""}
-                  onChange={handleChange}
-                  placeholder="0"
-                  className="w-full pl-9 pr-4 py-3 rounded-xl bg-amber-50 border border-amber-200 outline-none text-sm font-bold text-amber-800 focus:border-amber-500"
-                />
+                <label className="block text-[10px] font-bold text-amber-400 uppercase tracking-[0.18em] mb-1.5">
+                  Hold / Pending
+                </label>
+                <div className="relative">
+                  <IndianRupee
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-amber-400"
+                  />
+                  <input
+                    type="number"
+                    name="holdAmount"
+                    value={formData.holdAmount ?? ""}
+                    onChange={handleChange}
+                    placeholder="0"
+                    className="w-full pl-8 pr-3 py-3 rounded-xl bg-amber-500/[0.08] border border-amber-400/25 focus:border-amber-400 outline-none text-sm font-bold text-amber-300 tabular-nums"
+                  />
+                </div>
               </div>
-            </div>
-              <div>
-                <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+              <div className="col-span-2">
+                <label className="block text-[10px] font-bold text-rose-400 uppercase tracking-[0.18em] mb-1.5">
                   Pending Challan
                 </label>
                 <div className="relative">
                   <IndianRupee
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-rose-400"
                   />
                   <input
                     type="number"
                     name="pendingChallan"
                     value={formData.pendingChallan || ""}
                     onChange={handleChange}
-                    className="w-full pl-9 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold text-red-600 focus:border-blue-500"
+                    className="w-full pl-8 pr-3 py-3 rounded-xl bg-rose-500/[0.08] border border-rose-500/25 focus:border-rose-400 outline-none text-sm font-bold text-rose-300 tabular-nums"
                   />
                 </div>
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                 Purchase Date
               </label>
               <input
@@ -891,13 +808,13 @@ export default function EditBikePage() {
                 value={formData.purchaseDate || ""}
                 onChange={handleChange}
                 required
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold focus:border-blue-500"
+                className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                   Seller Name
                 </label>
                 <input
@@ -905,11 +822,11 @@ export default function EditBikePage() {
                   name="sellerName"
                   value={formData.sellerName || ""}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold focus:border-blue-500"
+                  className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
                   Seller Phone
                 </label>
                 <input
@@ -917,33 +834,31 @@ export default function EditBikePage() {
                   name="sellerPhone"
                   value={formData.sellerPhone || ""}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold focus:border-blue-500"
+                  className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold tabular-nums"
                 />
               </div>
             </div>
           </div>
 
           {/* Section 4: Dynamic Bike Documents Editor */}
-          <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-2">
-              <h2 className="text-sm font-black text-slate-900">Documents</h2>
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
+          <div className="moto-card p-4.5 rounded-[1.5rem] space-y-3.5">
+            <div className="flex justify-between items-center border-b border-white/[0.07] pb-2.5">
+              <h2 className="font-display text-sm font-bold text-white">Documents</h2>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                 {existingDocs.length + newDocs.length} Total
               </span>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {existingDocs.map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200"
+                  className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-black/30 border border-white/10"
                 >
                   <button
                     type="button"
-                    onClick={() =>
-                      setEditingTarget({ kind: "existing", id: doc.id })
-                    }
-                    className="relative w-14 h-14 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-white p-0 cursor-pointer"
+                    onClick={() => setEditingTarget({ kind: "existing", id: doc.id })}
+                    className="relative w-13 h-13 rounded-xl overflow-hidden border border-white/15 shrink-0 bg-[#0e1017] p-0 cursor-pointer"
                     title="Crop or Mark Document"
                   >
                     <img
@@ -952,14 +867,14 @@ export default function EditBikePage() {
                       className="w-full h-full object-cover"
                     />
                     {doc.editedFile && (
-                      <span className="absolute bottom-0.5 left-0.5 bg-emerald-600 text-white text-[7px] font-extrabold px-1 rounded uppercase">
+                      <span className="absolute bottom-0 inset-x-0 bg-emerald-600 text-white text-[7px] font-extrabold text-center uppercase">
                         Edited
                       </span>
                     )}
                   </button>
 
                   <div className="flex-1 min-w-0">
-                    <label className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mb-1">
+                    <label className="block text-[9px] font-bold text-slate-500 uppercase tracking-[0.18em] mb-1">
                       Document Name
                     </label>
                     <input
@@ -968,27 +883,25 @@ export default function EditBikePage() {
                       onChange={(e) => renameExistingDoc(doc.id, e.target.value)}
                       placeholder="Document name..."
                       required
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 focus:border-blue-500 outline-none text-sm font-bold text-slate-900"
+                      className="w-full px-3 py-2 rounded-xl moto-input text-xs font-bold"
                     />
                   </div>
 
                   <button
                     type="button"
-                    onClick={() =>
-                      setEditingTarget({ kind: "existing", id: doc.id })
-                    }
-                    className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border-none cursor-pointer shrink-0 hover:bg-blue-100"
+                    onClick={() => setEditingTarget({ kind: "existing", id: doc.id })}
+                    className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/25 text-sky-400 flex items-center justify-center cursor-pointer shrink-0 hover:bg-sky-500/25"
                     title="Crop & Mark Document"
                   >
-                    <Crop size={15} />
+                    <Crop size={14} />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => removeExistingDoc(doc.id)}
-                    className="w-8 h-8 rounded-lg bg-red-50 text-red-500 flex items-center justify-center border-none cursor-pointer shrink-0 hover:bg-red-100"
+                    className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-400/25 text-rose-400 flex items-center justify-center cursor-pointer shrink-0 hover:bg-rose-500/25"
                   >
-                    <X size={16} />
+                    <X size={15} />
                   </button>
                 </div>
               ))}
@@ -996,26 +909,22 @@ export default function EditBikePage() {
               {newDocs.map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex items-center gap-2.5 p-2.5 rounded-xl bg-blue-50/50 border border-blue-200"
+                  className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-sky-500/[0.08] border border-sky-400/25"
                 >
                   <button
                     type="button"
                     onClick={() => setEditingTarget({ kind: "new", id: doc.id })}
-                    className="relative w-14 h-14 rounded-lg overflow-hidden border border-blue-300 shrink-0 bg-white p-0 cursor-pointer"
+                    className="relative w-13 h-13 rounded-xl overflow-hidden border border-sky-400/40 shrink-0 bg-[#0e1017] p-0 cursor-pointer"
                     title="Crop or Mark Document"
                   >
-                    <img
-                      src={doc.preview}
-                      alt="new doc"
-                      className="w-full h-full object-cover"
-                    />
-                    <span className="absolute bottom-0.5 left-0.5 bg-blue-600 text-white text-[7px] font-bold px-1 rounded uppercase">
+                    <img src={doc.preview} alt="new doc" className="w-full h-full object-cover" />
+                    <span className="absolute bottom-0 inset-x-0 bg-sky-600 text-white text-[7px] font-bold text-center uppercase">
                       {doc.isEdited ? "Edited" : "New"}
                     </span>
                   </button>
 
                   <div className="flex-1 min-w-0">
-                    <label className="block text-[9px] font-extrabold text-blue-600 uppercase tracking-widest mb-1">
+                    <label className="block text-[9px] font-bold text-sky-300 uppercase tracking-[0.18em] mb-1">
                       Document Name
                     </label>
                     <input
@@ -1024,31 +933,31 @@ export default function EditBikePage() {
                       onChange={(e) => renameNewDoc(doc.id, e.target.value)}
                       placeholder="e.g. RC Front, NOC, Insurance..."
                       required
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-blue-200 focus:border-blue-500 outline-none text-sm font-bold text-slate-900"
+                      className="w-full px-3 py-2 rounded-xl moto-input text-xs font-bold"
                     />
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setEditingTarget({ kind: "new", id: doc.id })}
-                    className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center border-none cursor-pointer shrink-0 hover:bg-blue-200"
+                    className="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/30 text-sky-300 flex items-center justify-center cursor-pointer shrink-0"
                     title="Crop & Mark Document"
                   >
-                    <Crop size={15} />
+                    <Crop size={14} />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => removeNewDoc(doc.id)}
-                    className="w-8 h-8 rounded-lg bg-red-50 text-red-500 flex items-center justify-center border-none cursor-pointer shrink-0 hover:bg-red-100"
+                    className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-400/25 text-rose-400 flex items-center justify-center cursor-pointer shrink-0"
                   >
-                    <X size={16} />
+                    <X size={15} />
                   </button>
                 </div>
               ))}
             </div>
 
-            <div className="relative w-full py-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer">
+            <div className="relative w-full py-4 rounded-2xl border-2 border-dashed border-white/15 bg-white/[0.025] hover:border-orange-500/40 hover:bg-orange-500/[0.05] flex flex-col items-center justify-center text-slate-400 hover:text-orange-300 transition-all cursor-pointer">
               <input
                 type="file"
                 multiple
@@ -1056,16 +965,14 @@ export default function EditBikePage() {
                 onChange={handleAddDocs}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
               />
-              <FileText size={20} className="mb-1 text-slate-400" />
-              <span className="text-xs font-bold text-slate-600">
-                + Add More Documents
-              </span>
+              <FileText size={20} className="mb-1" />
+              <span className="text-xs font-bold text-slate-200">+ Add More Documents</span>
             </div>
           </div>
 
-          {/* Section: Notes */}
-          <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
-            <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+          {/* Notes */}
+          <div className="moto-card p-4.5 rounded-[1.5rem]">
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-2">
               Internal Notes
             </label>
             <textarea
@@ -1074,28 +981,27 @@ export default function EditBikePage() {
               onChange={handleChange}
               rows={3}
               placeholder="Any important repairs or details..."
-              className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 outline-none text-sm font-bold resize-none focus:border-blue-500"
+              className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-medium resize-none"
             />
           </div>
 
-          {/* SAVE BUTTON */}
+          {/* Save Button */}
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-4 rounded-2xl bg-blue-600 text-white font-extrabold text-sm hover:bg-blue-700 transition-all shadow-xl shadow-blue-600/20 flex justify-center items-center gap-2 border-none cursor-pointer mt-4"
+            className="w-full py-4 rounded-2xl btn-copper font-display font-bold text-sm flex justify-center items-center gap-2 border-none cursor-pointer mt-2"
           >
             {saving ? (
               <Loader2 size={20} className="animate-spin" />
             ) : (
               <>
-                <Save size={20} /> Save All Changes
+                <Save size={18} /> Save All Changes
               </>
             )}
           </button>
         </form>
       </div>
 
-      {/* DOCUMENT CROP & MARKUP EDITOR */}
       <DocumentEditorModal
         isOpen={!!activeEditorDoc}
         imageSrc={activeEditorDoc?.src || ""}
