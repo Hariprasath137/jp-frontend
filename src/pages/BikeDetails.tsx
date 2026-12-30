@@ -1,5 +1,6 @@
 // src/pages/BikeDetails.tsx
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Loader2,
@@ -16,11 +17,13 @@ import {
   X,
   Wrench,
   Trash2,
-  Undo2,
   Download,
   Crop,
   RotateCcw,
   Gauge,
+  UserCheck,
+  Banknote,
+  Landmark,
 } from "lucide-react";
 import { getBikeById, updateBike } from "../services/bikeService";
 import { uploadImageToCloudinary } from "../lib/uploadImage";
@@ -29,11 +32,12 @@ import { db } from "../firebase/config";
 import ConfirmAlert from "../components/ConfirmAlert";
 import SuccessAlert from "../components/SuccessAlert";
 import DocumentEditorModal from "../components/DocumentEditorModal";
-import type { Bike, Expense, BikeDocument } from "../types";
-import { cn } from "../lib/utils";
+import type { Bike, Expense, BikeDocument, PaymentMode } from "../types";
+import { cn, formatOwnership } from "../lib/utils";
 import { BikeDetailsSkeleton } from "../components/Skeletons";
 import HoldAmountSection from "../components/HoldAmountSection";
 import RegPlateBadge from "../components/RegPlateBadge";
+import BikeLoader from "../components/BikeLoader";
 
 type ViewedDocument = {
   id: string;
@@ -61,9 +65,7 @@ export default function BikeDetails() {
   const [showExpenseModal, setShowExpenseModal] = useState(false);
 
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
-  const [showReturnAlert, setShowReturnAlert] = useState(false);
   const [showUnsoldAlert, setShowUnsoldAlert] = useState(false);
-  const [returnReason, setReturnReason] = useState("");
   const [isProcessingAction, setIsProcessingAction] = useState(false);
 
   const [viewDoc, setViewDoc] = useState<ViewedDocument | null>(null);
@@ -79,6 +81,8 @@ export default function BikeDetails() {
 
   const [soldPrice, setSoldPrice] = useState("");
   const [soldDate, setSoldDate] = useState(new Date().toISOString().split("T")[0]);
+  const [saleMode, setSaleMode] = useState<PaymentMode>("cash");
+  const [financeProvider, setFinanceProvider] = useState("");
   const [buyerName, setBuyerName] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
   const [buyerAddress, setBuyerAddress] = useState("");
@@ -91,6 +95,9 @@ export default function BikeDetails() {
   } | null>(null);
 
   useEffect(() => {
+    const container = document.getElementById("app-scroll-container");
+    if (container) container.scrollTop = 0;
+
     if (id) {
       getBikeById(id).then((data) => {
         setBike(data);
@@ -231,30 +238,9 @@ export default function BikeDetails() {
         title: "Deleted!",
         message: "Bike has been permanently removed.",
       });
-      setTimeout(() => navigate("/inventory"), 1500);
+      setTimeout(() => navigate("/inventory", { replace: true }), 1500);
     } catch {
       alert("Error deleting bike");
-    }
-    setIsProcessingAction(false);
-  };
-
-  const handleReturn = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    setIsProcessingAction(true);
-    try {
-      await updateDoc(doc(db, "bikes", id!), {
-        status: "returned",
-        returnedDate: new Date().toISOString(),
-        returnReason: returnReason || "No reason provided",
-      });
-      setShowReturnAlert(false);
-      setSuccessAction({
-        title: "Returned!",
-        message: "Bike moved to Returned Vehicles list.",
-      });
-      setTimeout(() => navigate("/returned-bikes"), 1500);
-    } catch {
-      alert("Error returning bike");
     }
     setIsProcessingAction(false);
   };
@@ -267,12 +253,16 @@ export default function BikeDetails() {
         status: "in-stock",
         soldPrice: deleteField(),
         soldDate: deleteField(),
+        saleMode: deleteField(),
+        financeProvider: deleteField(),
         customer: deleteField(),
       });
 
       const revertedBike: Bike = { ...bike, status: "in-stock" };
       delete revertedBike.soldPrice;
       delete revertedBike.soldDate;
+      delete revertedBike.saleMode;
+      delete revertedBike.financeProvider;
       delete revertedBike.customer;
 
       setBike(revertedBike);
@@ -424,6 +414,8 @@ export default function BikeDetails() {
         status: "sold",
         soldPrice: Number(soldPrice),
         soldDate: soldDate,
+        saleMode,
+        financeProvider: saleMode === "finance" ? financeProvider.trim() : "",
         customer: {
           name: buyerName,
           phone: buyerPhone,
@@ -437,6 +429,8 @@ export default function BikeDetails() {
       setShowSoldModal(false);
 
       setSoldPrice("");
+      setSaleMode("cash");
+      setFinanceProvider("");
       setBuyerName("");
       setBuyerPhone("");
       setBuyerAddress("");
@@ -479,16 +473,6 @@ export default function BikeDetails() {
               >
                 <Trash2 size={16} />
               </button>
-
-              {bike.status !== "returned" && (
-                <button
-                  onClick={() => setShowReturnAlert(true)}
-                  className="w-10 h-10 bg-amber-500/25 backdrop-blur-xl rounded-2xl flex items-center justify-center text-amber-200 cursor-pointer border border-amber-400/35 hover:bg-amber-500/45 transition-all active:scale-90"
-                  title="Mark Returned"
-                >
-                  <Undo2 size={16} />
-                </button>
-              )}
 
               <button
                 onClick={() => navigate(`/edit-bike/${id}`)}
@@ -559,6 +543,28 @@ export default function BikeDetails() {
                 <span className="text-xs font-bold text-slate-300 bg-white/[0.06] border border-white/10 px-2.5 py-1 rounded-md">
                   {bike.year} Model
                 </span>
+                {bike.ownershipCount ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-sky-300 bg-sky-500/12 border border-sky-400/25 px-2.5 py-1 rounded-md">
+                    <UserCheck size={12} /> {formatOwnership(bike.ownershipCount)}
+                  </span>
+                ) : null}
+                {bike.purchaseMode && (
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-md border",
+                      bike.purchaseMode === "cash"
+                        ? "bg-emerald-500/12 border-emerald-400/25 text-emerald-300"
+                        : "bg-violet-500/12 border-violet-400/25 text-violet-300"
+                    )}
+                  >
+                    {bike.purchaseMode === "cash" ? (
+                      <Banknote size={12} />
+                    ) : (
+                      <Landmark size={12} />
+                    )}
+                    {bike.purchaseMode === "cash" ? "On Cash" : "Finance"}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -836,6 +842,29 @@ export default function BikeDetails() {
                         {new Date(bike.soldDate!).toLocaleDateString("en-GB")}
                       </span>
                     </div>
+                    {bike.saleMode && (
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-400">Payment Mode</span>
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border",
+                            bike.saleMode === "cash"
+                              ? "bg-emerald-500/15 border-emerald-400/30 text-emerald-300"
+                              : "bg-violet-500/15 border-violet-400/30 text-violet-300"
+                          )}
+                        >
+                          {bike.saleMode === "cash" ? (
+                            <Banknote size={11} />
+                          ) : (
+                            <Landmark size={11} />
+                          )}
+                          {bike.saleMode === "cash" ? "On Cash" : "Finance"}
+                          {bike.saleMode === "finance" && bike.financeProvider
+                            ? ` • ${bike.financeProvider}`
+                            : ""}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {buyerDocuments.length > 0 && (
@@ -957,126 +986,67 @@ export default function BikeDetails() {
         onCancel={() => setExpenseToDelete(null)}
       />
 
-      {/* RETURN MODAL */}
-      {showReturnAlert && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-in fade-in">
-          <div className="w-full max-w-sm moto-card rounded-[2rem] p-6 shadow-2xl animate-in zoom-in-95">
-            <div className="flex justify-between items-center mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-400/25 flex items-center justify-center text-amber-400">
-                  <Undo2 size={19} />
-                </div>
-                <h2 className="font-display text-lg font-bold text-white">Return Bike</h2>
-              </div>
-              <button
-                onClick={() => setShowReturnAlert(false)}
-                className="w-8 h-8 bg-white/[0.07] rounded-full flex items-center justify-center text-slate-300 border border-white/10 cursor-pointer"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <p className="text-xs font-medium text-slate-400 mb-4 leading-relaxed">
-              Are you sure this bike was returned? It will be removed from your active stock.
-            </p>
-
-            <form onSubmit={handleReturn} className="space-y-4">
-              <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-1.5">
-                  Reason for Return (Optional)
-                </label>
-                <textarea
-                  value={returnReason}
-                  onChange={(e) => setReturnReason(e.target.value)}
-                  placeholder="e.g. Engine fault, Customer cancelled..."
-                  rows={3}
-                  className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-medium resize-none"
-                />
-              </div>
-
-              <div className="flex gap-2.5 pt-1">
+      {/* DOCUMENT VIEWER MODAL (Portal + Full Viewport Fit) */}
+      {viewDoc &&
+        createPortal(
+          <div className="fixed inset-0 z-[1000] h-[100dvh] w-full bg-black flex flex-col overflow-hidden animate-in fade-in duration-200">
+            <div className="px-4 py-3.5 shrink-0 flex justify-between items-center text-white gap-2 border-b border-white/10 bg-black/90 backdrop-blur-md">
+              <span className="font-display font-bold text-sm tracking-wide truncate">
+                {viewDoc.title}
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
                 <button
-                  type="button"
-                  onClick={() => setShowReturnAlert(false)}
-                  className="flex-1 py-3.5 rounded-2xl bg-white/[0.06] text-slate-300 border border-white/10 font-bold text-sm cursor-pointer"
+                  onClick={() => setShowDocEditor(true)}
+                  disabled={isSavingEditedDoc}
+                  className="px-3 py-2 bg-white/10 hover:bg-white/20 rounded-full flex items-center gap-1.5 text-xs font-bold cursor-pointer border border-white/15 text-white transition-colors"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isProcessingAction}
-                  className="flex-1 py-3.5 rounded-2xl btn-copper font-display font-bold text-sm flex justify-center items-center cursor-pointer border-none"
-                >
-                  {isProcessingAction ? (
-                    <Loader2 size={18} className="animate-spin" />
+                  {isSavingEditedDoc ? (
+                    <Loader2 size={14} className="animate-spin" />
                   ) : (
-                    "Confirm Return"
+                    <Crop size={14} />
                   )}
+                  Edit
+                </button>
+                <button
+                  onClick={() => handleDownloadImage(viewDoc.url, viewDoc.title)}
+                  disabled={isDownloading}
+                  className="px-3 py-2 btn-copper rounded-full flex items-center gap-1.5 text-xs font-bold cursor-pointer border-none"
+                >
+                  {isDownloading ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Download size={14} />
+                  )}
+                  Download
+                </button>
+                <button
+                  onClick={() => setViewDoc(null)}
+                  className="w-9 h-9 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center cursor-pointer border-none text-white"
+                  aria-label="Close"
+                >
+                  <X size={19} />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* DOCUMENT VIEWER MODAL */}
-      {viewDoc && (
-        <div className="absolute inset-0 z-[100] bg-black/98 flex flex-col animate-in fade-in duration-200">
-          <div className="p-4 flex justify-between items-center text-white gap-2 border-b border-white/10">
-            <span className="font-display font-bold text-sm tracking-wide truncate">
-              {viewDoc.title}
-            </span>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={() => setShowDocEditor(true)}
-                disabled={isSavingEditedDoc}
-                className="px-3 py-2 bg-white/10 hover:bg-white/20 rounded-full flex items-center gap-1.5 text-xs font-bold cursor-pointer border border-white/15 text-white transition-colors"
-              >
-                {isSavingEditedDoc ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <Crop size={14} />
-                )}
-                Edit
-              </button>
-              <button
-                onClick={() => handleDownloadImage(viewDoc.url, viewDoc.title)}
-                disabled={isDownloading}
-                className="px-3 py-2 btn-copper rounded-full flex items-center gap-1.5 text-xs font-bold cursor-pointer border-none"
-              >
-                {isDownloading ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <Download size={14} />
-                )}
-                Download
-              </button>
-              <button
-                onClick={() => setViewDoc(null)}
-                className="p-2 bg-white/10 rounded-full cursor-pointer border-none text-white"
-              >
-                <X size={19} />
-              </button>
             </div>
-          </div>
 
-          <div className="flex-1 flex items-center justify-center p-4 relative">
-            {isSavingEditedDoc && (
-              <div className="absolute inset-0 z-10 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center gap-2 text-white">
-                <Loader2 size={30} className="animate-spin text-orange-400" />
-                <span className="text-xs font-bold tracking-wide">
-                  Saving edited document...
-                </span>
-              </div>
-            )}
-            <img
-              src={viewDoc.url}
-              alt={viewDoc.title}
-              className="max-w-full max-h-[85vh] object-contain rounded-xl"
-            />
-          </div>
-        </div>
-      )}
+            <div className="flex-1 min-h-0 w-full flex items-center justify-center p-3 overflow-hidden relative">
+              {isSavingEditedDoc && (
+                <div className="absolute inset-0 z-10 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center gap-2 text-white">
+                  <Loader2 size={30} className="animate-spin text-orange-400" />
+                  <span className="text-xs font-bold tracking-wide">
+                    Saving edited document...
+                  </span>
+                </div>
+              )}
+              <img
+                src={viewDoc.url}
+                alt={viewDoc.title}
+                className="max-w-full max-h-full w-auto h-auto object-contain rounded-xl select-none"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
 
       <DocumentEditorModal
         isOpen={showDocEditor && !!viewDoc}
@@ -1094,54 +1064,59 @@ export default function BikeDetails() {
         onSave={handleSaveEditedBuyerDoc}
       />
 
-      {/* FULL IMAGE GALLERY MODAL */}
-      {showGallery && (
-        <div className="absolute inset-0 z-[100] bg-black/98 flex flex-col animate-in fade-in duration-200">
-          <div className="p-4 flex justify-between items-center text-white border-b border-white/10">
-            <span className="font-display font-bold text-sm">
-              Gallery ({bike.images.length}{" "}
-              {bike.images.length === 1 ? "Photo" : "Photos"})
-            </span>
-            <button
-              onClick={() => setShowGallery(false)}
-              className="p-2 bg-white/10 rounded-full cursor-pointer border-none text-white"
-            >
-              <X size={19} />
-            </button>
-          </div>
-          <div className="flex-1 flex overflow-x-auto snap-x snap-mandatory no-scrollbar items-center">
-            {bike.images.map((img, idx) => (
-              <div
-                key={idx}
-                className="w-full shrink-0 h-full snap-center flex flex-col items-center justify-center p-4 gap-4"
+      {/* FULL IMAGE GALLERY MODAL (Portal + Full Viewport Fit) */}
+      {showGallery &&
+        createPortal(
+          <div className="fixed inset-0 z-[1000] h-[100dvh] w-full bg-black flex flex-col overflow-hidden animate-in fade-in duration-200">
+            <div className="px-4 py-3.5 shrink-0 flex justify-between items-center text-white border-b border-white/10 bg-black/90 backdrop-blur-md">
+              <span className="font-display font-bold text-sm">
+                Gallery ({bike.images.length}{" "}
+                {bike.images.length === 1 ? "Photo" : "Photos"})
+              </span>
+              <button
+                onClick={() => setShowGallery(false)}
+                className="w-9 h-9 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center cursor-pointer border-none text-white"
+                aria-label="Close"
               >
-                <img
-                  src={img}
-                  alt={`Bike ${idx + 1}`}
-                  className="w-full max-h-[70vh] object-contain rounded-xl"
-                />
-                <button
-                  onClick={() => handleDownloadImage(img, `Photo_${idx + 1}`)}
-                  disabled={isDownloading}
-                  className="px-5 py-2.5 bg-white/12 hover:bg-white/20 backdrop-blur-md text-white rounded-full flex items-center gap-2 text-xs font-bold border border-white/20 cursor-pointer transition-colors"
-                >
-                  {isDownloading ? (
-                    <Loader2 size={15} className="animate-spin" />
-                  ) : (
-                    <Download size={15} />
-                  )}
-                  Download Photo {idx + 1}
-                </button>
-              </div>
-            ))}
-          </div>
-          {bike.images.length > 1 && (
-            <div className="p-4 text-center text-[10px] font-bold text-slate-500 uppercase tracking-[0.22em]">
-              Swipe left / right
+                <X size={19} />
+              </button>
             </div>
-          )}
-        </div>
-      )}
+            <div className="flex-1 min-h-0 w-full flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar">
+              {bike.images.map((img, idx) => (
+                <div
+                  key={idx}
+                  className="w-full h-full shrink-0 snap-center flex flex-col items-center justify-center p-3 gap-3 overflow-hidden"
+                >
+                  <div className="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+                    <img
+                      src={img}
+                      alt={`Bike ${idx + 1}`}
+                      className="max-w-full max-h-full w-auto h-auto object-contain rounded-xl select-none"
+                    />
+                  </div>
+                  <button
+                    onClick={() => handleDownloadImage(img, `Photo_${idx + 1}`)}
+                    disabled={isDownloading}
+                    className="shrink-0 px-5 py-2.5 bg-white/12 hover:bg-white/20 backdrop-blur-md text-white rounded-full flex items-center gap-2 text-xs font-bold border border-white/20 cursor-pointer transition-colors"
+                  >
+                    {isDownloading ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : (
+                      <Download size={15} />
+                    )}
+                    Download Photo {idx + 1}
+                  </button>
+                </div>
+              ))}
+            </div>
+            {bike.images.length > 1 && (
+              <div className="py-3 shrink-0 text-center text-[10px] font-bold text-slate-500 uppercase tracking-[0.22em]">
+                Swipe left / right
+              </div>
+            )}
+          </div>,
+          document.body
+        )}
 
       {/* ADD / EDIT EXPENSE MODAL */}
       {showExpenseModal && (
@@ -1266,6 +1241,49 @@ export default function BikeDetails() {
                     onChange={(e) => setSoldDate(e.target.value)}
                     className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold"
                   />
+                </div>
+
+                {/* Sale Payment Mode: On Cash / Finance */}
+                <div className="space-y-2.5">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em]">
+                    Payment Mode (On Cash / Finance)
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSaleMode("cash")}
+                      className={cn(
+                        "py-2.5 rounded-xl text-xs font-bold border cursor-pointer transition-all flex items-center justify-center gap-1.5 active:scale-95",
+                        saleMode === "cash"
+                          ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
+                          : "bg-white/[0.04] text-slate-400 border-white/10"
+                      )}
+                    >
+                      <Banknote size={15} /> On Cash
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSaleMode("finance")}
+                      className={cn(
+                        "py-2.5 rounded-xl text-xs font-bold border cursor-pointer transition-all flex items-center justify-center gap-1.5 active:scale-95",
+                        saleMode === "finance"
+                          ? "bg-violet-500/20 border-violet-400/40 text-violet-300"
+                          : "bg-white/[0.04] text-slate-400 border-white/10"
+                      )}
+                    >
+                      <Landmark size={15} /> Finance
+                    </button>
+                  </div>
+
+                  {saleMode === "finance" && (
+                    <input
+                      type="text"
+                      value={financeProvider}
+                      onChange={(e) => setFinanceProvider(e.target.value)}
+                      placeholder="Finance company (e.g. Bajaj, IDFC, Shriram...)"
+                      className="w-full px-3.5 py-2.5 rounded-xl moto-input text-xs font-bold animate-in fade-in"
+                    />
+                  )}
                 </div>
 
                 <div className="space-y-3">
@@ -1421,6 +1439,9 @@ export default function BikeDetails() {
             </div>
           </div>
         </div>
+      )}
+      {isSavingEditedDoc && (
+        <BikeLoader variant="fullscreen" label="Saving edited document..." />
       )}
     </div>
   );

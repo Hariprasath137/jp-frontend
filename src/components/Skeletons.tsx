@@ -144,7 +144,7 @@ export function StatsPageSkeleton({ count = 4 }: { count?: number }) {
   );
 }
 
-// 3. Bike Card Lists (Inventory, SoldBikes, ReturnedBikes)
+// 3. Bike Card Lists (Inventory, SoldBikes)
 export function BikeListSkeleton({ count = 5 }: { count?: number }) {
   return (
     <div className="space-y-3.5">

@@ -218,7 +218,7 @@ input:-webkit-autofill:focus {
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
@@ -388,5 +388,132 @@ input:-webkit-autofill:focus {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ===== BIKE LOADER CSS ===== */
+.bike-loader {
+  --size: 300px;
+  --bike: #e02f45;
+  --stripe: #fff1d6;
+  --rider: #f4ead7;
+  --jeans: #4569c4;
+  --accent: #2fd6e8;
+  --fur: #7c4a34;
+  --skin: #f3c69c;
+  --text: #dbe6ff;
+  --road: #5f83d6;
+  --bg: #0a1533;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  color: var(--text);
+  font: 600 15px var(--font-display), system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+.bike-loader-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: var(--bg);
+}
+.bike-loader-inline {
+  --size: 240px;
+  width: 100%;
+  min-height: 60vh;
+  background: transparent;
+}
+.bike-loader-compact {
+  --size: 190px;
+  width: 100%;
+  padding: 2rem 1rem;
+  background: transparent;
+}
+.bike-loader.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.bike-loader > svg {
+  width: var(--size);
+  max-width: 88vw;
+  height: auto;
+  display: block;
+}
+.bl-wheel {
+  transform-origin: 0 0;
+  animation: bl-spin 0.5s linear infinite;
+}
+.bl-body {
+  animation: bl-bump 0.36s ease-in-out infinite alternate;
+}
+.bl-road {
+  animation: bl-road 0.4s linear infinite;
+}
+.bl-wind {
+  animation: bl-wind 0.7s linear infinite;
+}
+.bl-wind.b {
+  animation-delay: -0.25s;
+}
+.bl-wind.c {
+  animation-delay: -0.45s;
+}
+.bl-tail {
+  transform-origin: 146px 150px;
+  animation: bl-tail 0.8s ease-in-out infinite alternate;
+}
+.bl-star {
+  animation: bl-star 1.8s ease-in-out infinite alternate;
+}
+.bl-star.b {
+  animation-delay: -0.9s;
+}
+.bl-head {
+  transform-origin: 226px 50px;
+  animation: bl-nod 0.5s ease-in-out infinite alternate;
+}
+.bl-note {
+  animation: bl-note 1.8s linear infinite;
+}
+.bl-note.b {
+  animation-delay: -0.9s;
+}
+@keyframes bl-tail {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(7deg); }
+}
+@keyframes bl-star {
+  from { opacity: 0.3; }
+  to { opacity: 1; }
+}
+@keyframes bl-nod {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(4deg); }
+}
+@keyframes bl-note {
+  from { transform: translate(14px, 14px); opacity: 0; }
+  35% { opacity: 1; }
+  to { transform: translate(-46px, -22px); opacity: 0; }
+}
+@keyframes bl-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes bl-bump {
+  to { transform: translateY(-3.5px); }
+}
+@keyframes bl-road {
+  to { transform: translateX(-80px); }
+}
+@keyframes bl-wind {
+  from { transform: translateX(30px); opacity: 0; }
+  40% { opacity: 0.6; }
+  to { transform: translateX(-30px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bike-loader svg * {
+    animation: none;
   }
 }

@@ -40,6 +40,7 @@ export default function Dashboard() {
     totalMaintenance: 0,
     thisMonthMaintenance: 0,
   });
+  const [investmentFund, setInvestmentFund] = useState(0);
   const [recentBikes, setRecentBikes] = useState<any[]>([]);
 
   // Privacy toggles (default hidden)
@@ -47,6 +48,7 @@ export default function Dashboard() {
   const [showGrossProfit, setShowGrossProfit] = useState(false);
   const [loadingBikes, setLoadingBikes] = useState(true);
   const [loadingMaint, setLoadingMaint] = useState(true);
+  const [loadingInv, setLoadingInv] = useState(true);
 
   useEffect(() => {
     // 1. Bikes real-time listener
@@ -109,15 +111,31 @@ export default function Dashboard() {
       setLoadingMaint(false);
     });
 
+    // 3. Capital Investments real-time listener
+    const unsubInv = onSnapshot(collection(db, "investments"), (snap) => {
+      let total = 0;
+      snap.docs.forEach((docSnap) => {
+        const entry = docSnap.data();
+        const amt = Number(entry.amount || 0);
+        if (entry.type === "withdraw") total -= amt;
+        else total += amt;
+      });
+      setInvestmentFund(total);
+      setLoadingInv(false);
+    });
+
     return () => {
       unsubBikes();
       unsubMaint();
+      unsubInv();
     };
   }, []);
 
   const netProfit = bikeStats.grossProfit - maintStats.totalMaintenance;
+  const currentBalance =
+    investmentFund + bikeStats.totalSales - bikeStats.capital - maintStats.totalMaintenance;
 
-  if (loadingBikes || loadingMaint) return <DashboardSkeleton />;
+  if (loadingBikes || loadingMaint || loadingInv) return <DashboardSkeleton />;
 
   return (
     <div className="p-4 pb-28 min-h-full space-y-4">
@@ -275,12 +293,26 @@ export default function Dashboard() {
             <ArrowUpRight size={15} className="text-slate-500" />
           </div>
           <p className="text-slate-400 font-bold text-[10px] uppercase tracking-[0.18em] mb-1">
-            Invested
+            {investmentFund > 0 ? "Cash Balance" : "Invested"}
           </p>
-          <h3 className="font-display text-lg font-bold text-white flex items-center tabular-nums leading-tight">
+          <h3
+            className={cn(
+              "font-display text-lg font-bold flex items-center tabular-nums leading-tight",
+              investmentFund > 0 && currentBalance < 0 ? "text-rose-400" : "text-white"
+            )}
+          >
+            {investmentFund > 0 && currentBalance < 0 && <span className="mr-0.5">-</span>}
             <IndianRupee size={15} className="text-violet-400 mr-0.5 shrink-0" />
-            <AnimatedNumber value={bikeStats.capital} duration={650} />
+            <AnimatedNumber
+              value={investmentFund > 0 ? Math.abs(currentBalance) : bikeStats.capital}
+              duration={650}
+            />
           </h3>
+          {investmentFund > 0 && (
+            <p className="text-[9px] font-semibold text-violet-300/80 mt-1 tabular-nums truncate">
+              Fund: ₹{investmentFund.toLocaleString("en-IN")}
+            </p>
+          )}
         </div>
 
         <div

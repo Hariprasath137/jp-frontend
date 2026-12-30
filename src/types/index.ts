@@ -1,5 +1,7 @@
 // src/types/index.ts
 
+export type PaymentMode = "cash" | "finance";
+
 export interface Expense {
   id: string;
   description: string;
@@ -12,7 +14,7 @@ export interface CustomerDetails {
   phone: string;
   address?: string;
   idProofUrl?: string;
-  documents?: BikeDocument[]; 
+  documents?: BikeDocument[];
 }
 
 export interface BikeDocument {
@@ -30,6 +32,7 @@ export interface Bike {
   year: string;
   regNo: string;
   kmDriven: number;
+  ownershipCount?: number;
   pendingChallan: number;
   notes?: string;
   holdAmount?: number;
@@ -39,6 +42,7 @@ export interface Bike {
   // Purchase Details
   purchaseDate: string;
   purchasePrice: number;
+  purchaseMode?: PaymentMode;
   sellerName: string;
   sellerPhone: string;
 
@@ -61,6 +65,8 @@ export interface Bike {
   // Sales Details
   soldDate?: string;
   soldPrice?: number;
+  saleMode?: PaymentMode;
+  financeProvider?: string;
   customer?: CustomerDetails;
 
   createdAt: number;
@@ -71,6 +77,15 @@ export interface HoldPayment {
   amount: number;
   date: string;
   note?: string;
+}
+
+export interface InvestmentEntry {
+  id: string;
+  type: "add" | "withdraw";
+  amount: number;
+  date: string; // Format: YYYY-MM-DD
+  note?: string;
+  createdAt: number;
 }
 
 export type MaintenanceCategory =
@@ -92,4 +107,3 @@ export interface MaintenanceExpense {
   notes?: string;
   createdAt: number;
 }
-

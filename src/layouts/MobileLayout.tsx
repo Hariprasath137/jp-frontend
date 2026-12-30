@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   Bike,
   Plus,
-  Undo2,
   CheckCircle,
   BarChart3,
   Receipt,
@@ -28,7 +27,6 @@ const NAV_ITEMS = [
   { label: "Dashboard", path: "/", icon: LayoutDashboard, accent: "text-orange-400", activeBg: "bg-orange-500/15 border-orange-500/30 text-white" },
   { label: "Inventory", path: "/inventory", icon: Bike, accent: "text-sky-400", activeBg: "bg-sky-500/15 border-sky-500/30 text-white" },
   { label: "Sold Bikes", path: "/sold-bikes", icon: CheckCircle, accent: "text-emerald-400", activeBg: "bg-emerald-500/15 border-emerald-500/30 text-white" },
-  { label: "Returned Bikes", path: "/returned-bikes", icon: Undo2, accent: "text-amber-400", activeBg: "bg-amber-500/15 border-amber-500/30 text-white" },
   { label: "Total Gross", path: "/total-gross", icon: BarChart3, accent: "text-violet-400", activeBg: "bg-violet-500/15 border-violet-500/30 text-white" },
   { label: "Shop Maintenance", path: "/maintenance", icon: Receipt, accent: "text-rose-400", activeBg: "bg-rose-500/15 border-rose-500/30 text-white" },
 ];
@@ -54,7 +52,6 @@ export default function MobileLayout() {
     "/sold-bikes",
     "/maintenance",
     "/total-gross",
-    "/returned-bikes",
     "/capital",
     "/net-profit",
     "/stock-details",
@@ -163,22 +160,8 @@ export default function MobileLayout() {
             </div>
           </div>
 
-          {/* Drawer Primary Add Action */}
-          <div className="px-4 pt-4 pb-2 shrink-0">
-            <button
-              onClick={() => {
-                navigate("/add-bike");
-                setIsDrawerOpen(false);
-              }}
-              className="w-full py-3 px-4 rounded-2xl btn-copper font-display font-bold text-sm flex items-center justify-center gap-2 border-none cursor-pointer"
-            >
-              <Plus size={18} strokeWidth={2.8} />
-              Add New Bike
-            </button>
-          </div>
-
           {/* Drawer Navigation */}
-          <nav className="flex-1 overflow-y-auto no-scrollbar px-3 py-2 space-y-1">
+          <nav className="flex-1 overflow-y-auto no-scrollbar px-3 py-3 space-y-1">
             <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
               Navigation
             </p>
@@ -301,7 +284,10 @@ export default function MobileLayout() {
           )}
 
           {/* Scrollable Route Content with Smooth Enter Transition */}
-          <div className="flex-1 overflow-y-auto overflow-x-hidden relative z-10 no-scrollbar">
+          <div
+            id="app-scroll-container"
+            className="flex-1 overflow-y-auto overflow-x-hidden relative z-10 no-scrollbar"
+          >
             <div key={location.pathname} className="animate-page-enter min-h-full">
               <Outlet />
             </div>

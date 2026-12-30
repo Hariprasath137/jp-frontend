@@ -8,6 +8,7 @@ import { StatsPageSkeleton } from "../components/Skeletons";
 import { cn, getBikeExpensesTotal, getBikeTotalCost } from "../lib/utils";
 import AnimatedNumber from "../components/AnimatedNumber";
 import RegPlateBadge from "../components/RegPlateBadge";
+import { useScrollRestore } from "../hooks/useScrollRestore";
 
 export default function BikesInStockPage() {
   const navigate = useNavigate();
@@ -23,6 +24,12 @@ export default function BikesInStockPage() {
     });
     return () => unsub();
   }, []);
+
+  const { highlightId, saveScrollPosition } = useScrollRestore(
+    "jp_instock_scroll",
+    "in-stock",
+    !loading
+  );
 
   const totalValue = bikes.reduce((acc, b) => acc + getBikeTotalCost(b), 0);
 
@@ -84,9 +91,17 @@ export default function BikesInStockPage() {
                   return (
                     <div
                       key={bike.id}
+                      data-scroll-item={bike.id}
                       style={{ ["--i" as string]: Math.min(idx, 10) }}
-                      onClick={() => navigate(`/bike/${bike.id}`)}
-                      className="animate-stagger moto-card-interactive p-4 rounded-2xl cursor-pointer space-y-3"
+                      onClick={() => {
+                        if (bike.id) saveScrollPosition(bike.id);
+                        navigate(`/bike/${bike.id}`);
+                      }}
+                      className={cn(
+                        "animate-stagger moto-card-interactive p-4 rounded-2xl cursor-pointer space-y-3",
+                        highlightId === bike.id &&
+                          "ring-2 ring-orange-400/80 border-orange-400/50 shadow-[0_0_24px_-4px_rgba(249,115,22,0.5)]"
+                      )}
                     >
                       <div className="flex justify-between items-start gap-3">
                         <div className="min-w-0 space-y-1.5">

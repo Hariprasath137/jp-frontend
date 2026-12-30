@@ -8,6 +8,8 @@ import {
   Calendar,
   Bike as BikeIcon,
   TrendingUp,
+  Banknote,
+  Landmark,
 } from "lucide-react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../firebase/config";
@@ -15,12 +17,14 @@ import { cn } from "../lib/utils";
 import { BikeListSkeleton } from "../components/Skeletons";
 import AnimatedNumber from "../components/AnimatedNumber";
 import RegPlateBadge from "../components/RegPlateBadge";
+import { useScrollRestore } from "../hooks/useScrollRestore";
 
 export default function SoldBikesPage() {
   const navigate = useNavigate();
   const [bikes, setBikes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [monthFilter, setMonthFilter] = useState<string>("all");
+  const [modeFilter, setModeFilter] = useState<"all" | "cash" | "finance">("all");
 
   useEffect(() => {
     const q = query(collection(db, "bikes"), where("status", "==", "sold"));
@@ -44,10 +48,19 @@ export default function SoldBikesPage() {
 
   const filteredBikes = useMemo(() => {
     return bikes.filter((bike) => {
-      if (monthFilter === "all") return true;
-      return bike.soldDate && bike.soldDate.startsWith(monthFilter);
+      const matchMonth =
+        monthFilter === "all" || (bike.soldDate && bike.soldDate.startsWith(monthFilter));
+      const matchMode =
+        modeFilter === "all" || bike.saleMode === modeFilter;
+      return matchMonth && matchMode;
     });
-  }, [bikes, monthFilter]);
+  }, [bikes, monthFilter, modeFilter]);
+
+  const { highlightId, saveScrollPosition } = useScrollRestore(
+    "jp_sold_scroll",
+    `${monthFilter}|${modeFilter}`,
+    !loading
+  );
 
   const totalSales = filteredBikes.reduce((acc, b) => acc + Number(b.soldPrice || 0), 0);
 
@@ -74,8 +87,8 @@ export default function SoldBikesPage() {
           </div>
         </div>
 
-        {/* Month Filter */}
-        <div className="px-4 pb-3.5">
+        {/* Month Filter + Cash / Finance Filter */}
+        <div className="px-4 pb-3 space-y-2">
           <div className="relative w-full">
             <select
               value={monthFilter}
@@ -96,6 +109,32 @@ export default function SoldBikesPage() {
               size={15}
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-400 pointer-events-none"
             />
+          </div>
+
+          <div className="flex gap-1.5 p-1 rounded-2xl bg-black/40 border border-white/[0.06]">
+            {[
+              { id: "all", label: "All Modes" },
+              { id: "cash", label: "On Cash" },
+              { id: "finance", label: "Finance" },
+            ].map((tab) => {
+              const active = modeFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setModeFilter(tab.id as "all" | "cash" | "finance")}
+                  className={cn(
+                    "flex-1 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border-none cursor-pointer",
+                    active
+                      ? tab.id === "finance"
+                        ? "bg-violet-500/25 text-violet-200 border border-violet-400/30"
+                        : "bg-emerald-500/20 text-emerald-200"
+                      : "bg-transparent text-slate-400 hover:text-white"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -144,8 +183,14 @@ export default function SoldBikesPage() {
                 <Link
                   to={`/bike/${bike.id}`}
                   key={bike.id}
+                  data-scroll-item={bike.id}
+                  onClick={() => bike.id && saveScrollPosition(bike.id)}
                   style={{ ["--i" as string]: Math.min(idx, 10) }}
-                  className="animate-stagger moto-card-interactive p-3.5 rounded-[1.35rem] flex flex-col gap-3 cursor-pointer no-underline"
+                  className={cn(
+                    "animate-stagger moto-card-interactive p-3.5 rounded-[1.35rem] flex flex-col gap-3 cursor-pointer no-underline",
+                    highlightId === bike.id &&
+                      "ring-2 ring-emerald-400/80 border-emerald-400/50 shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)]"
+                  )}
                 >
                   <div className="flex gap-3.5">
                     <div className="w-20 h-20 rounded-xl bg-[#0e1017] overflow-hidden shrink-0 border border-white/10">
@@ -166,7 +211,29 @@ export default function SoldBikesPage() {
                       <h3 className="font-display text-[15px] font-bold text-white truncate leading-tight">
                         {bike.make} {bike.model}
                       </h3>
-                      <RegPlateBadge regNo={bike.regNo} size="sm" className="w-max" />
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <RegPlateBadge regNo={bike.regNo} size="sm" />
+                        {bike.saleMode && (
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border",
+                              bike.saleMode === "cash"
+                                ? "bg-emerald-500/12 border-emerald-400/25 text-emerald-300"
+                                : "bg-violet-500/12 border-violet-400/25 text-violet-300"
+                            )}
+                          >
+                            {bike.saleMode === "cash" ? (
+                              <Banknote size={9} />
+                            ) : (
+                              <Landmark size={9} />
+                            )}
+                            {bike.saleMode === "cash" ? "Cash" : "Finance"}
+                            {bike.saleMode === "finance" && bike.financeProvider
+                              ? ` • ${bike.financeProvider}`
+                              : ""}
+                          </span>
+                        )}
+                      </div>
 
                       {bike.soldDate && (
                         <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400">

@@ -72,3 +72,12 @@ export const sortBikes = <
     return sortBy === "date-asc" ? -createdDiff : createdDiff;
   });
 };
+
+export const formatOwnership = (count?: number): string => {
+  if (!count || count < 1) return "";
+  if (count === 1) return "1st Owner";
+  if (count === 2) return "2nd Owner";
+  if (count === 3) return "3rd Owner";
+  if (count === 4) return "4th Owner";
+  return `${count}th+ Owner`;
+};

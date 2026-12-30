@@ -14,11 +14,15 @@ import {
   User,
   Phone,
   MapPin,
+  Banknote,
+  Landmark,
 } from "lucide-react";
 import { getBikeById, updateBike } from "../services/bikeService";
 import { uploadImageToCloudinary } from "../lib/uploadImage";
 import DocumentEditorModal from "../components/DocumentEditorModal";
-import type { Bike, BikeDocument } from "../types";
+import BikeLoader from "../components/BikeLoader";
+import { cn } from "../lib/utils";
+import type { Bike, BikeDocument, PaymentMode } from "../types";
 
 type EditableExistingDoc = BikeDocument & {
   editedFile?: File;
@@ -351,7 +355,11 @@ export default function EditBikePage() {
       }
 
       await updateBike(id, updatedData);
-      navigate(`/bike/${id}`);
+      if (window.history.length > 1) {
+        navigate(-1);
+      } else {
+        navigate(`/bike/${id}`, { replace: true });
+      }
     } catch (error) {
       alert("Failed to update bike details.");
       console.error(error);
@@ -362,11 +370,8 @@ export default function EditBikePage() {
 
   if (loading) {
     return (
-      <div className="min-h-full bg-showroom flex flex-col items-center justify-center gap-3">
-        <Loader2 size={30} className="animate-spin text-orange-400" />
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
-          Loading Vehicle...
-        </p>
+      <div className="min-h-full bg-[#0a1533] flex items-center justify-center">
+        <BikeLoader variant="inline" label="Loading vehicle..." />
       </div>
     );
   }
@@ -492,6 +497,61 @@ export default function EditBikePage() {
                     className="w-full px-3 py-3 rounded-xl moto-input text-sm font-semibold"
                   />
                 </div>
+              </div>
+
+              {/* Sale Payment Mode: On Cash / Finance */}
+              <div className="space-y-2.5 pt-2 border-t border-emerald-400/15">
+                <label className="block text-[10px] font-bold text-emerald-300 uppercase tracking-[0.18em]">
+                  Payment Mode (On Cash / Finance)
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        saleMode: "cash" as PaymentMode,
+                        financeProvider: "",
+                      }))
+                    }
+                    className={cn(
+                      "py-2.5 rounded-xl text-xs font-bold border cursor-pointer transition-all flex items-center justify-center gap-1.5",
+                      (formData.saleMode || "cash") === "cash"
+                        ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
+                        : "bg-white/[0.04] text-slate-400 border-white/10"
+                    )}
+                  >
+                    <Banknote size={15} /> On Cash
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        saleMode: "finance" as PaymentMode,
+                      }))
+                    }
+                    className={cn(
+                      "py-2.5 rounded-xl text-xs font-bold border cursor-pointer transition-all flex items-center justify-center gap-1.5",
+                      formData.saleMode === "finance"
+                        ? "bg-violet-500/20 border-violet-400/40 text-violet-300"
+                        : "bg-white/[0.04] text-slate-400 border-white/10"
+                    )}
+                  >
+                    <Landmark size={15} /> Finance
+                  </button>
+                </div>
+
+                {formData.saleMode === "finance" && (
+                  <input
+                    type="text"
+                    name="financeProvider"
+                    value={formData.financeProvider || ""}
+                    onChange={handleChange}
+                    placeholder="Finance company (e.g. Bajaj, IDFC, Shriram...)"
+                    className="w-full px-3.5 py-2.5 rounded-xl moto-input text-xs font-bold"
+                  />
+                )}
               </div>
 
               <div className="space-y-2.5 pt-2 border-t border-emerald-400/15">
@@ -731,6 +791,41 @@ export default function EditBikePage() {
                 className="w-full px-3.5 py-3 rounded-xl moto-input text-sm font-semibold tabular-nums"
               />
             </div>
+
+            {/* Ownership Count */}
+            <div>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-2">
+                Ownership Count
+              </label>
+              <div className="grid grid-cols-5 gap-2">
+                {[
+                  { value: 1, label: "1st" },
+                  { value: 2, label: "2nd" },
+                  { value: 3, label: "3rd" },
+                  { value: 4, label: "4th" },
+                  { value: 5, label: "5+" },
+                ].map((opt) => {
+                  const active = (formData.ownershipCount || 0) === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({ ...prev, ownershipCount: opt.value }))
+                      }
+                      className={cn(
+                        "py-2.5 rounded-xl text-xs font-bold border cursor-pointer transition-all active:scale-95",
+                        active
+                          ? "btn-copper border-orange-400/50"
+                          : "bg-white/[0.04] text-slate-300 border-white/10 hover:bg-white/[0.08]"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Section 3: Acquisition Details */}
@@ -778,6 +873,42 @@ export default function EditBikePage() {
                   />
                 </div>
               </div>
+              <div className="col-span-2">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-2">
+                  Purchase Mode (On Cash / Finance)
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({ ...prev, purchaseMode: "cash" }))
+                    }
+                    className={cn(
+                      "py-2.5 rounded-xl text-xs font-bold border cursor-pointer transition-all flex items-center justify-center gap-1.5",
+                      (formData.purchaseMode || "cash") === "cash"
+                        ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
+                        : "bg-white/[0.04] text-slate-400 border-white/10"
+                    )}
+                  >
+                    <Banknote size={15} /> On Cash
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({ ...prev, purchaseMode: "finance" }))
+                    }
+                    className={cn(
+                      "py-2.5 rounded-xl text-xs font-bold border cursor-pointer transition-all flex items-center justify-center gap-1.5",
+                      formData.purchaseMode === "finance"
+                        ? "bg-violet-500/20 border-violet-400/40 text-violet-300"
+                        : "bg-white/[0.04] text-slate-400 border-white/10"
+                    )}
+                  >
+                    <Landmark size={15} /> Finance
+                  </button>
+                </div>
+              </div>
+
               <div className="col-span-2">
                 <label className="block text-[10px] font-bold text-rose-400 uppercase tracking-[0.18em] mb-1.5">
                   Pending Challan
@@ -1009,6 +1140,10 @@ export default function EditBikePage() {
         onClose={() => setEditingTarget(null)}
         onSave={handleSaveEditedDoc}
       />
+
+      {saving && (
+        <BikeLoader variant="fullscreen" label="Saving changes..." />
+      )}
     </div>
   );
 }
